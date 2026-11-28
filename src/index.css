@@ -53,7 +53,12 @@
 
 @layer utilities {
   .bg-titration-gradient {
-    background: linear-gradient(160deg, #f4f7fd 0%, #eef3fb 45%, #f5f1fb 100%);
+    background:
+      radial-gradient(ellipse 520px 450px at 6% 60px, #bcd3ffb3, transparent 100%),
+      radial-gradient(ellipse 450px 430px at 88% 260px, #e3d6fb99, transparent 100%),
+      radial-gradient(ellipse 360px 340px at 10% 620px, #ffe0cf66, transparent 100%),
+      radial-gradient(ellipse 510px 420px at 98% 100%, #c9f0e099, transparent 100%),
+      linear-gradient(160deg, #f4f7fd 0%, #eef3fb 45%, #f5f1fb 100%);
   }
 
   .bg-p97-hero {
