@@ -4,12 +4,8 @@ import p97Image from '../assets/research/p97.png'
 
 export default function Hero() {
   return (
-    <div className="relative bg-watercolor-cream overflow-hidden">
-      {/* Decorative watercolor spots */}
-      <div className="absolute top-20 right-10 w-64 h-64 bg-primary/5 rounded-full blur-3xl"></div>
-      <div className="absolute bottom-20 left-10 w-96 h-96 bg-accent/5 rounded-full blur-3xl"></div>
-
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-24 sm:py-32">
+    <div className="relative isolate bg-p97-hero overflow-hidden">
+      <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-24 sm:py-32">
         {/* Hero Content with Image */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center mb-24">
           {/* Left: P97 Protein Image */}
