@@ -1,43 +1,93 @@
 [
   {
+    "id": "pub-36",
+    "number": 36,
+    "title": "How Much Coordination Does an AAA+ Motor Require? A Case Study of the Archaeal Cdc48/p97 Homologue",
+    "authors": "Kanters P, Huang R",
+    "journal": "bioRxiv",
+    "year": 2026,
+    "status": "submitted",
+    "link": "https://doi.org/10.64898/2026.11.20.768179"
+  },
+  {
+    "id": "pub-35",
+    "number": 35,
+    "title": "Structural and Biophysical Basis of the First DNA Aptamer Targeting the Dynamic p47 Adaptor of the p97 AAA+ Machine",
+    "authors": "Kim P, Liu Y, Pavlovic M, Fanning L, Manderville R, Liu J, O'Flaherty D, Huang R",
+    "journal": "bioRxiv",
+    "year": 2026,
+    "status": "submitted",
+    "link": "https://doi.org/10.64898/2026.11.20.768169"
+  },
+  {
+    "id": "pub-34",
+    "number": 34,
+    "title": "Extending Small-Molecule Aptamer Discovery Principles to Protein Targets: Selection and Characterization of Green Fluorescent Protein Aptamers",
+    "authors": "Stangherlin S, Wong N, Fanning L, Kim K, Kim P, Tabassum I, Miao S, Huang R, Liu J",
+    "journal": "Angewandte Chemie International Edition",
+    "year": 2026,
+    "pages": "e2160332",
+    "month": "September",
+    "link": "https://onlinelibrary.wiley.com/doi/10.1002/anie.2160332"
+  },
+  {
+    "id": "pub-33",
+    "number": 33,
+    "title": "Determining the molecular structures of cytochrome P450 and its complex associated with model cell membranes",
+    "authors": "Wu G, Guo W, Yang P, Huang R, Ramamoorthy A, Chen Z",
+    "journal": "Physical Chemistry Chemical Physics",
+    "year": 2026,
+    "pages": "9239",
+    "month": "February",
+    "link": "https://pubs.rsc.org/en/content/articlepdf/2026/cp/d6cp00572a"
+  },
+  {
     "id": "pub-32",
     "number": 32,
-    "title": "1H, 13C, and 15N backbone resonance assignments of full-length and a SIM-SEP-containing fragment (101-266) of p47, a p97 adaptor protein",
-    "authors": "Rajivan R, Black M, Huang R",
-    "journal": "Biomolecular NMR Assignment",
-    "year": 2025,
-    "status": "accepted",
-    "link": "https://pubmed.ncbi.nlm.nih.gov/41188554/"
+    "title": "Characterization of conformational dynamics and allostery of the catalytic domain of human mitochondrial YME1L protease",
+    "authors": "Black M, Kim A, Chen C, Goncalves M, Waseem S, Vahidi S, Huang R",
+    "journal": "Biochemistry",
+    "year": 2026,
+    "volume": "65(6)",
+    "pages": "732-747",
+    "month": "February",
+    "link": "/papers/2026-biochemistry-yme1l.pdf"
   },
   {
     "id": "pub-31",
     "number": 31,
-    "title": "Allosteric regulation of proteolytic machines unveiled by the synergy between cryo-EM and solution NMR spectroscopy",
-    "authors": "Turner M, Harkness R, Ripstein Z, Huang R, Vahidi S",
-    "journal": "Biochemical Journal",
+    "title": "1H, 13C, and 15N backbone resonance assignments of full-length and a SIM-SEP-containing fragment (101-266) of p47, a p97 adaptor protein",
+    "authors": "Rajivan R, Black M, Huang R",
+    "journal": "Biomolecular NMR Assignments",
     "year": 2025,
-    "status": "accepted",
-    "link": "https://portlandpress.com/biochemj/article/doi/10.1042/BCJ20253239/236421"
+    "volume": "20(1)",
+    "pages": "1",
+    "month": "November",
+    "link": "https://pubmed.ncbi.nlm.nih.gov/41188554/"
   },
   {
     "id": "pub-30",
     "number": 30,
-    "title": "NMR insights into the structural dynamics of p47, a key adaptor protein of p97 in Golgi reassembly",
-    "authors": "Black M, Rajivan R, Kanters P, Kim P, Huang R",
-    "journal": "Journal of Molecular Biology",
+    "title": "Allosteric regulation of proteolytic machines unveiled by the synergy between cryo-EM and solution NMR spectroscopy",
+    "authors": "Turner M, Harkness R, Ripstein Z, Huang R, Vahidi S",
+    "journal": "Biochemical Journal",
     "year": 2025,
-    "status": "accepted",
-    "link": "https://doi.org/10.1016/j.jmb.2025.169362"
+    "volume": "482(17)",
+    "pages": "1229-1251",
+    "month": "August",
+    "link": "https://portlandpress.com/biochemj/article/482/17/1229/236421/Allosteric-regulation-of-proteolytic-machines"
   },
   {
     "id": "pub-29",
     "number": 29,
-    "title": "Characterization of conformational dynamics and allostery of the catalytic domain of human mitochondrial YME1L protease",
-    "authors": "Black M, Kim A, Chen C, Goncalves M, Waseem S, Vahidi S, Huang R",
-    "journal": "bioRxiv",
+    "title": "NMR insights into the structural dynamics of p47, a key adaptor protein of p97 in Golgi reassembly",
+    "authors": "Black M, Rajivan R, Kanters P, Kim P, Huang R",
+    "journal": "Journal of Molecular Biology",
     "year": 2025,
-    "status": "submitted",
-    "link": "https://doi.org/10.1101/2025.01.30.635686"
+    "volume": "437(23)",
+    "pages": "169362",
+    "month": "December",
+    "link": "https://www.sciencedirect.com/science/article/pii/S0022283625004280"
   },
   {
     "id": "pub-28",
@@ -61,7 +111,17 @@
     "volume": "102",
     "pages": "734–744",
     "month": "November",
-    "link": "https://doi.org/10.1139/cjc-2024-0031"
+    "link": "https://doi.org/10.1139/cjc-2024-0031",
+    "resources": [
+      {
+        "label": "PDF",
+        "url": "/papers/2024-cjc-swap-titration.pdf"
+      },
+      {
+        "label": "Colab notebook",
+        "url": "https://colab.research.google.com/drive/1ibG-32ZzZIje11yDrjX1_1Ryd5j3H8_n?authuser=0#scrollTo=Ndm-WS8uxzss"
+      }
+    ]
   },
   {
     "id": "pub-26",
@@ -73,7 +133,13 @@
     "volume": "102",
     "pages": "122–133",
     "month": "January",
-    "link": "https://cdnsciencepub.com/doi/full/10.1139/cjc-2023-0160"
+    "link": "https://cdnsciencepub.com/doi/full/10.1139/cjc-2023-0160",
+    "resources": [
+      {
+        "label": "PDF",
+        "url": "/papers/2024-cjc-p47-p97ntd.pdf"
+      }
+    ]
   },
   {
     "id": "pub-25",
@@ -103,7 +169,13 @@
     "volume": "117(42)",
     "pages": "26226-26236",
     "month": "October",
-    "link": "https://www.pnas.org/content/117/42/26226"
+    "link": "https://www.pnas.org/content/117/42/26226",
+    "resources": [
+      {
+        "label": "SI",
+        "url": "/papers/2020-pnas-p47-si.pdf"
+      }
+    ]
   },
   {
     "id": "pub-22",

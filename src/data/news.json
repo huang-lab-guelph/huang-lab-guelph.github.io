@@ -1,140 +1,400 @@
 [
   {
-    "id": "news-25",
+    "id": "news-65",
+    "date": "2026-10-29",
+    "title": "Martin Henry Bosch Doctoral Scholarship",
+    "content": "Logan Fanning has been awarded the Martin Henry Bosch Doctoral Scholarship for Chemistry. This award acknowledges Logan's passion to his research and dedication to his department. Well deserved Logan!"
+  },
+  {
+    "id": "news-64",
+    "date": "2026-10-21",
+    "title": "First Place at CCMPS Research Day",
+    "content": "Congratulations to Shaye Ryan for winning first place at the CCMPS research day poster presentation. Her poster on the p97-p47 complex was exceptional! Great work Shaye!"
+  },
+  {
+    "id": "news-63",
+    "date": "2026-10-06",
+    "title": "GFP Aptamer Paper in Angewandte Chemie",
+    "content": "Congratulations to Nathan Wong, Logan Fanning, and Peter Kim, whose work on GFP aptamers, in collaboration with Stefen Stangherlin from the University of Waterloo, was recently accepted for publication in Angewandte Chemie International Edition.",
+    "link": "https://onlinelibrary.wiley.com/doi/10.1002/anie.2160332"
+  },
+  {
+    "id": "news-62",
+    "date": "2026-10-06",
+    "title": "Cancer Research Society Operating Grant",
+    "content": "Our group has been awarded a Cancer Research Society Operating Grant! Thank you to the Cancer Research Society, and to all the members of our lab group for their dedication and hard work!"
+  },
+  {
+    "id": "news-61",
+    "date": "2026-09-01",
+    "title": "MSc Defence",
+    "content": "Congratulations to Paige Kanters for her successful MSc. defence! She had a fantastic presentation! We wish you the best of luck in your future endeavours, Paige!"
+  },
+  {
+    "id": "news-60",
+    "date": "2026-08-11",
+    "title": "Posters at CCMPS Research Day",
+    "content": "Madisan Peters, Katrina Suichies, and Luke Krushelnycky presented some fantastic posters about their research at this year's CCMPS Research Day. Congratulations to Madisan who took home the 3rd place prize! Great work everyone!"
+  },
+  {
+    "id": "news-59",
+    "date": "2026-05-26",
+    "title": "Canadian Chemistry Conference 2026",
+    "content": "Peter Kim, Megan Black, and Shaye Ryan attended this year's Canadian Chemistry Conference in Toronto where Peter and Megan gave wonderful talks about their research and Shaye delivered a fantastic poster presentation. Awesome work everyone!"
+  },
+  {
+    "id": "news-58",
+    "date": "2026-05-21",
+    "title": "Biophysical Society of Canada Meeting",
+    "content": "Logan Fanning and Max Wong attended this year's Biophysical Society of Canada's annual meeting at the University of Manitoba. Max gave an incredible presentation at the trainee symposium and both Logan and Max presented posters on their research. Logan won a poster award for his exceptional presentation! Well done to Logan and Max!"
+  },
+  {
+    "id": "news-57",
+    "date": "2026-05-20",
+    "title": "Walter Vaughan Medal",
+    "content": "Megan Black has been given the prestigious Walter Vaughan Medal for her incredible work as a student Senator who has achieved high academic standing and has made substantial contribution to student life! Thank you for your contributions Megan!"
+  },
+  {
+    "id": "news-56",
+    "date": "2026-05-03",
+    "title": "Two Awards at the GWC² AGM",
+    "content": "Megan Black has been awarded twice at the recent GWC squared AGM! She received the Graduate Bruker BioSpin, and PhD Seminar awards. Fantastic work Megan!"
+  },
+  {
+    "id": "news-55",
+    "date": "2026-04-29",
+    "title": "Thesis Defence and Next Steps at Stanford",
+    "content": "Peter Kim has successfully defended his thesis and will be continuing his education at Stanford University where he will be pursuing a PhD in Biochemistry. Congratulations Peter, and good luck in your future!"
+  },
+  {
+    "id": "news-54",
+    "date": "2026-03-21",
+    "title": "SOUSCC 54 Presentations",
+    "content": "Great work to our Undergraduate Students, Nathan, Megan H., and Mahreen on their presentations at SOUSCC 54 at the University of Toronto! And a special congratulations to Megan for taking home an award for her amazing presentation!"
+  },
+  {
+    "id": "news-53",
+    "date": "2026-02-26",
+    "title": "YME1L Paper in Biochemistry",
+    "content": "Congratulations to Megan Black on publishing her newest paper “Characterization of Conformational Dynamics and Structural Plasticity of the Catalytic Domain of Human Mitochondrial YME1L Protease” in ACS Biochemistry.",
+    "link": "/papers/2026-biochemistry-yme1l.pdf"
+  },
+  {
+    "id": "news-52",
+    "date": "2026-01-06",
+    "title": "Welcome New MSc Students",
+    "content": "We'd like to welcome our newest thesis-based MSc students, Max Wong and Shaye Ryan!"
+  },
+  {
+    "id": "news-51",
     "date": "2025-10-12",
     "title": "CSC-Pacifichem Travel Award",
     "content": "Congratulations to Megan Black for being awarded the CSC-Pacifichem Travel Award!"
   },
   {
-    "id": "news-24",
+    "id": "news-50",
     "date": "2025-09-29",
     "title": "Second Place at MOOT 36",
-    "content": "Peter Kim earned second place for his oral presentation at MOOT 36, held at Memorial University."
+    "content": "Peter Kim took home the second place prize for his oral presentation at MOOT 36 this year at Memorial University! Incredible work, Peter!"
+  },
+  {
+    "id": "news-49",
+    "date": "2025-06-25",
+    "title": "Poster Awards at the Canadian Chemistry Conference",
+    "content": "Congratulations to Megan Black and Paige Kanters on winning poster awards at this year's Canadian chemistry Conference held in Ottawa! Great work guys!"
+  },
+  {
+    "id": "news-48",
+    "date": "2025-03-29",
+    "title": "SOUSCC 53 Presentations",
+    "content": "Our undergraduate students Shaye Ryan, Emilie Carson, and Raji Raseekan had some incredible presentations at SOUSCC 53, congratulations to everybody! And a special congratulations to Shaye who took home a prize for her presentation!"
+  },
+  {
+    "id": "news-47",
+    "date": "2025-02-25",
+    "title": "Master's Thesis Defence",
+    "content": "A huge congratulations to Nicole Dcosta for successfully defending her Master's thesis! Amazing work, Nicole!"
+  },
+  {
+    "id": "news-46",
+    "date": "2024-10-24",
+    "title": "Success at MOOT 35",
+    "content": "Our lab group had a great showing at MOOT 35 this year hosted by McGill University! Megan had an exceptional oral presentation that was followed by some incredible poster presentations by Peter, Raji, Nicole, Emilie, and Paige! A special congratulations goes out to Peter and Raji for taking home the top prizes for their poster presentations!"
+  },
+  {
+    "id": "news-45",
+    "date": "2024-07-31",
+    "title": "Good Samaritan Scholarship",
+    "content": "Congratulations to Nicole Dcosta for being awarded the Good Samaritan Scholarship! Nicole has had such a positive impact inside and outside of our lab throughout her time here. Great job, Nicole!"
+  },
+  {
+    "id": "news-44",
+    "date": "2024-05-15",
+    "title": "Guelph-Waterloo Centre Awards",
+    "content": "Congratulations to our graduate students Megan Black and Baylie Kalnitsky for receiving awards from the Guelph-Waterloo Centre Awards Committee! Megan was awarded with the Prof Thammaiah Viswanatha Memorial Graduate award, and Baylie received the Graduate Seminar Prize for her outstanding seminar! Fantastic work!"
+  },
+  {
+    "id": "news-43",
+    "date": "2024-04-06",
+    "title": "SOUSCC 52 Oral Presentations",
+    "content": "Our undergraduate students Logan Fanning, Kaz Gudelis, Peter Kim, Emma Rohde, and Paige Kanters all gave incredible oral presentations at the 52nd annual SOUSCC at Western University in the Biological and Medicinal Chemistry category. Great job everyone!"
+  },
+  {
+    "id": "news-42",
+    "date": "2024-04-01",
+    "title": "Canada Graduate Scholarship-Master's",
+    "content": "Megan Black has been awarded with the Canada Graduate Scholarship-Master's. Congratulations, Megan! Keep up the great work!"
+  },
+  {
+    "id": "news-41",
+    "date": "2024-03-22",
+    "title": "Master's Thesis Defence",
+    "content": "Congratulations to Baylie Kalnitsky for successfully defending her masters thesis! We wish her the best of luck in her pursuit of a masters in education!"
+  },
+  {
+    "id": "news-40",
+    "date": "2023-12",
+    "title": "Paper Accepted in Can J Chem",
+    "content": "Peter and Megan's undergraduate research is accepted for publication in Can J Chem! Congratulations Peter and Megan! Well done!",
+    "link": "https://doi.org/10.1139/cjc-2023-0160"
+  },
+  {
+    "id": "news-39",
+    "date": "2023-12-01",
+    "title": "Invited Talk at the University of Windsor",
+    "content": "Dr. Huang was invited to give a talk at University of Windsor!"
+  },
+  {
+    "id": "news-38",
+    "date": "2023-10-14",
+    "title": "Honourable Mention at MOOT34",
+    "content": "Megan Black gave a great talk in MOOT34 and was given an honorary mention! Congratulations, Megan! Well done, Nicole, Peter, and Paige, for the great poster presentations!"
+  },
+  {
+    "id": "news-37",
+    "date": "2023-10-14",
+    "title": "Keynote at MOOT34",
+    "content": "Dr. Huang gave a keynote presentation in MOOT34 about exploring the conformational dynamics of the p97 molecular machines using NMR spectroscopy!"
+  },
+  {
+    "id": "news-36",
+    "date": "2023-09-07",
+    "title": "Welcome New Undergraduate Researchers",
+    "content": "Welcome Emma Rohde, Kazimir Gudelis, Logan Fanning, Peter Kim as undergraduate research assistants as well as Paige Kanters as a work study program student!"
+  },
+  {
+    "id": "news-35",
+    "date": "2023-09-07",
+    "title": "Welcome New MSc Students",
+    "content": "Welcome Megan Black and Peter Myler on joining as MSc students!"
+  },
+  {
+    "id": "news-34",
+    "date": "2023-08-09",
+    "title": "First Prize at the CEPS Poster Presentation",
+    "content": "Congratulations Megan Black on winning the first prize for the Undergraduate CEPS Poster presentation!!"
+  },
+  {
+    "id": "news-33",
+    "date": "2023-05-01",
+    "title": "Summer Undergraduate Researchers",
+    "content": "Welcome Megan Black, Peter Kim, and Paige Kanters to join the lab as summer undergraduate research students!!"
+  },
+  {
+    "id": "news-32",
+    "date": "2023-03-25",
+    "title": "Prizes at SOUSCC51",
+    "content": "Congratulations to our undergrads Adam McMahon and Megan Black for winning the 1st and 2nd oral presentation prizes in Chemical Biology Division in SOUSCC51!!! Great job!!!"
+  },
+  {
+    "id": "news-31",
+    "date": "2023-03-20",
+    "title": "Oral Presentations at SOUSCC51",
+    "content": "Our undergraduate students Megan Black, Simrah Waseem, Adam McMahon, and Peter Kim are going to give oral presentations in SOUSCC51!! Good luck everyone and have fun!!"
+  },
+  {
+    "id": "news-30",
+    "date": "2023-01-27",
+    "title": "Group Bowling Night",
+    "content": "We went for a group bowling night!!"
+  },
+  {
+    "id": "news-29",
+    "date": "2023-01",
+    "title": "Welcome Peter Kim",
+    "content": "Welcome Peter Kim to join the lab for his 4th year undergraduate research project!"
+  },
+  {
+    "id": "news-28",
+    "date": "2023-01",
+    "title": "Welcome Nicole Dcosta",
+    "content": "Welcome Nicole Dcosta to join us as a MSc student!"
+  },
+  {
+    "id": "news-27",
+    "date": "2022-12",
+    "title": "MSc Thesis Defence",
+    "content": "Nicole Chen successfully defended her MSc thesis!!! Congratulations Nicole!!!"
+  },
+  {
+    "id": "news-26",
+    "date": "2022-10",
+    "title": "Talk at MOOT33",
+    "content": "Victoria Muir gave a great talk in MOOT33! Congratulations! Nice work, Victoria!"
+  },
+  {
+    "id": "news-25",
+    "date": "2022-10",
+    "title": "Oral Presentation Selected for MOOT33",
+    "content": "Victoria Muir's abstract was selected for an oral presentation in MOOT33! Congratulations Victoria!"
+  },
+  {
+    "id": "news-24",
+    "date": "2022-10",
+    "title": "MOOT33 Held at the University of Guelph",
+    "content": "The annual MOOT (Montreal, Ottawa, Toronto) NMR conference was successfully held at the University of Guelph on Oct 22-23! It was the first MOOT after the COVID pandemic! Dr. Huang is the co-organizer of the conference."
   },
   {
     "id": "news-23",
-    "date": "2025-06-25",
-    "title": "Poster Awards at Canadian Chemistry Conference",
-    "content": "Congratulations to Megan Black and Paige Kanters on winning poster awards at this year's Canadian Chemistry Conference held in Ottawa!"
+    "date": "2022-09",
+    "title": "First GWC² Seminar of Fall 2022",
+    "content": "Dr. Huang gave the first GWC2 Departmental Seminar in Fall 2022 on ‘Exploring conformational dynamics of biological supramolecular machines using methyl-TROSY NMR spectroscopy’!"
   },
   {
     "id": "news-22",
-    "date": "2025-03-29",
-    "title": "SOUSCC 53 Presentations",
-    "content": "Undergraduate researchers Shaye Ryan, Emilie Carson, and Raji Raseekan presented at SOUSCC 53. Congratulations to Shaye for receiving a prize!"
+    "date": "2022-09",
+    "title": "Welcome Baylie Kalnitsky",
+    "content": "Welcome Baylie Kalnitsky to join us as a MSc student!!! She obtained her BSc from Biomedical Toxicology and Chemistry at UofG, and will be working on investigating the p97-cofactor interactions in her MSc studies!"
   },
   {
     "id": "news-21",
-    "date": "2025-02-25",
-    "title": "Master's Defense",
-    "content": "Congratulations to Nicole Dcosta for successfully defending her Master's thesis!"
+    "date": "2022-09",
+    "title": "Welcome Fourth-Year Research Students",
+    "content": "Welcome Megan Black, Adam McMahon, and Simrah Waseem to join us as 4th undergraduate research students!"
   },
   {
     "id": "news-20",
-    "date": "2024-10-24",
-    "title": "Success at MOOT 35",
-    "content": "Lab members presented at MOOT 35 at McGill University. Peter and Raji received top poster prizes, and Megan delivered an oral presentation."
+    "date": "2022-08",
+    "title": "Book Chapter Published by the RSC",
+    "content": "Dr. Huang's book chapter ‘Methyl-TROSY NMR Spectroscopy in the Investigation of Allosteric Cooperativity in Large Biomolecular Complexes’ in ‘NMR Spectroscopy for Probing Functional Dynamics at Biological Interfaces’ is now published by the Royal Society of Chemistry!",
+    "link": "https://pubs.rsc.org/en/content/chapter/bk9781839162091-00303/978-1-83916-209-1"
   },
   {
     "id": "news-19",
-    "date": "2024-07-31",
-    "title": "Good Samaritan Scholarship",
-    "content": "Congratulations to Nicole Dcosta for being awarded the Good Samaritan Scholarship!"
+    "date": "2022-08",
+    "title": "Invited Talk at ICASS",
+    "content": "Dr. Huang gave an invited talk in 64th International Conference on Analytical Sciences and Spectroscopy (ICASS)!"
   },
   {
     "id": "news-18",
-    "date": "2024-05-15",
-    "title": "Guelph-Waterloo Centre Awards",
-    "content": "Graduate students Megan Black and Baylie Kalnitsky received awards from the Guelph-Waterloo Centre Awards Committee."
+    "date": "2022-06",
+    "title": "Summer Research Students",
+    "content": "Welcome Peter Kim and Simrah Waseem to join us as undergraduate summer research students!"
   },
   {
     "id": "news-17",
-    "date": "2024-04-06",
-    "title": "SOUSCC 52 Oral Presentations",
-    "content": "Five undergraduates presented orally at SOUSCC 52 at Western University in the Biological and Medicinal Chemistry category."
+    "date": "2022-05",
+    "title": "Graduate Award",
+    "content": "Nicole (Ching) Chen was awarded with Prof Thammaiah Viswanatha Memorial Graduate Award!!! Congratulations Nicole!!!"
   },
   {
     "id": "news-16",
-    "date": "2024-04-01",
-    "title": "Canada Graduate Scholarship-Master's",
-    "content": "Megan Black has been awarded the Canada Graduate Scholarship-Master's. Congratulations!"
+    "date": "2022-03",
+    "title": "Oral Presentation Selected for SOUSCC50",
+    "content": "Husain Al-Jaber's abstract was selected for an oral presentation in SOUSCC50! Congratulations Husain!"
   },
   {
     "id": "news-15",
-    "date": "2024-03-22",
-    "title": "Master's Defense",
-    "content": "Congratulations to Baylie Kalnitsky for successfully defending her masters thesis!"
+    "date": "2022-03",
+    "title": "Presentations at SOUSCC50",
+    "content": "Victoria Muir, Jill Yuen, and Husain Al-Jaber are presenting their undergraduate research projects in SOUSCC50!"
   },
   {
     "id": "news-14",
-    "date": "2023-12-01",
-    "title": "Publication Accepted",
-    "content": "Peter and Megan's undergraduate research has been accepted for publication in Canadian Journal of Chemistry."
+    "date": "2022-01",
+    "title": "Welcome Fourth-Year Research Students",
+    "content": "Welcome Victoria Muir and Jill Yuen to join us as 4th undergraduate research students!"
   },
   {
     "id": "news-13",
-    "date": "2023-10-14",
-    "title": "Keynote at MOOT34",
-    "content": "Dr. Huang delivered a keynote presentation on p97 molecular machines and NMR spectroscopy at MOOT34."
+    "date": "2021-09",
+    "title": "Welcome Fourth-Year Research Students",
+    "content": "Welcome Sabrina Heddokheel and Husain Al-Jaberi to join us as 4th undergraduate research students!"
   },
   {
     "id": "news-12",
-    "date": "2023-09-07",
-    "title": "Welcome New Graduate Students",
-    "content": "Welcome to new graduate students Megan Black and Peter Myler who joined the lab!"
+    "date": "2021-05",
+    "title": "Summer URA Student",
+    "content": "Welcome Sabrina Heddokheel to join us as a URA student for the summer!!"
   },
   {
     "id": "news-11",
-    "date": "2023-08-09",
-    "title": "First Prize at CEPS Poster Presentation",
-    "content": "Congratulations to Megan Black on winning the first prize for the Undergraduate CEPS Poster presentation!"
+    "date": "2021-04",
+    "title": "Ontario Graduate Scholarship",
+    "content": "Our graduate student Nicole Chen was awarded the Ontario Graduate Scholarship!! Congratulations Nicole!!"
   },
   {
     "id": "news-10",
-    "date": "2023-05-01",
-    "title": "Summer Research Students",
-    "content": "Undergraduate research students began their summer positions in the lab."
+    "date": "2021-04",
+    "title": "ICMRBS-ECR Talk on YouTube",
+    "content": "Dr. Rui Huang's ICMRBS-ECR talk is posted on YouTube.",
+    "link": "https://www.youtube.com/watch?v=XRAF5rF-HCM&list=PLe2AflLRm7w6uDTfywBlkgUZWfIejQKme&index=1"
   },
   {
     "id": "news-9",
-    "date": "2023-03-25",
-    "title": "SOUSCC51 Presentation Awards",
-    "content": "Adam McMahon and Megan Black won 1st and 2nd oral presentation prizes in the Chemical Biology Division at SOUSCC51."
+    "date": "2021-03",
+    "title": "Top Oral Presentation at SOUSCC49",
+    "content": "Aaron Ovadia was awarded for his top ranked oral presentation in SOUSCC49! Congratulations Aaron!!! Aaron is the only prize winner from the University of Guelph. Well done!!"
   },
   {
     "id": "news-8",
-    "date": "2023-01-15",
-    "title": "New Lab Members",
-    "content": "Welcome to Nicole Dcosta who joined as an MSc student, and Peter Kim who began a fourth-year undergraduate research project."
+    "date": "2021-03",
+    "title": "Oral Presentation Selected for SOUSCC49",
+    "content": "Our undergraduate student Aaron Ovadia's abstract for his 4th year project was selected for an oral presentation in SOUSCC49!! Congratulations Aaron!!"
   },
   {
     "id": "news-7",
-    "date": "2022-12-15",
-    "title": "MSc Thesis Defense",
-    "content": "Congratulations to Nicole Chen for successfully defending her MSc thesis!"
+    "date": "2021-02",
+    "title": "Talk in the ICMRBS-ECR Conference Series",
+    "content": "Dr. Rui Huang presented the study on p97-p47 interaction in the ICMRBS-ECR conference series."
   },
   {
     "id": "news-6",
-    "date": "2022-10-15",
-    "title": "MOOT33 at University of Guelph",
-    "content": "MOOT33 NMR conference was held at University of Guelph with Dr. Huang serving as co-organizer."
+    "date": "2021-02",
+    "title": "Study Featured in CEPS Research News",
+    "content": "Dr. Rui Huang and collaborators' study on the cooperativity of a p97 mutant was featured in University of Guelph College of Engineering and Physical Sciences (CEPS) research news!",
+    "link": "https://www.uoguelph.ca/ceps/news/2021/02/molecular-research-sheds-light-disease"
   },
   {
     "id": "news-5",
-    "date": "2022-09-01",
-    "title": "Welcome Baylie Kalnitsky",
-    "content": "Baylie Kalnitsky joined the lab as an MSc student."
+    "date": "2020-10",
+    "title": "p97-p47 Study Published in PNAS",
+    "content": "Dr. Rui Huang and collaborators' study on the interaction between an AAA ATPase p97 and its adaptor p47 was published on PNAS!",
+    "link": "https://www.pnas.org/content/117/42/26226/tab-article-info"
   },
   {
     "id": "news-4",
-    "date": "2022-08-01",
-    "title": "Book Chapter Published",
-    "content": "Dr. Huang's book chapter on methyl-TROSY NMR spectroscopy was published by the Royal Society of Chemistry."
+    "date": "2020-08",
+    "title": "Cryo-EM and NMR Study in Angewandte Chemie",
+    "content": "A study conducted by Dr. Rui Huang and collaborators investigating the cooperativity of a p97 mutant demonstrated the synergy between cryo-EM and NMR in understanding structure and function of large protein complexes. This work was published on Angew Chem Int Ed Engl.",
+    "link": "https://onlinelibrary.wiley.com/doi/abs/10.1002/anie.202009767"
   },
   {
     "id": "news-3",
-    "date": "2022-05-01",
-    "title": "Graduate Award",
-    "content": "Nicole (Ching) Chen was awarded the Prof Thammaiah Viswanatha Memorial Graduate Award!"
+    "date": "2020-06-01",
+    "title": "Nicole Chen and Aaron Ovadia Join the Lab",
+    "content": "Warm welcome to our newest members Nicole Chen and Aaron Ovadia!"
+  },
+  {
+    "id": "news-2",
+    "date": "2020-06-01",
+    "title": "Rui Starts as PI in Guelph Chemistry",
+    "content": "Dr. Rui Huang officially started as an assistant professor in the Department of Chemistry in Guelph. Embarking on an exciting new journey!"
+  },
+  {
+    "id": "news-1",
+    "date": "2019-08",
+    "title": "Rui Joins Guelph",
+    "content": "Dr. Rui Huang officially joined the Department of Chemistry in Guelph! She will be starting her new position in June 2020."
   }
 ]

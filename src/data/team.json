@@ -19,10 +19,14 @@
     "role": "PhD Student",
     "category": "graduate",
     "bio": "BSc, University of Guelph (2018-2023)",
-    "detailedBio": "Completed her BSc in Biological and Pharmaceutical Chemistry at University of Guelph. Started as a fourth-year research student investigating allostery in YME1L. Currently using NMR spectroscopy to study p97 and p47 protein interactions. Enjoys true crime podcasts, baking, and spending time with her two dogs and cat.",
+    "detailedBio": "My name is Megan Black, and I am currently pursuing my PhD in the Huang lab. I completed my undergraduate degree at the University of Guelph, majoring in Biological and Pharmaceutical Chemistry (Co-op). I started working in the Huang during my undergraduate degree as a fourth-year research student investigating allostery in the AAA+ mitochondrial enzyme YME1L. I have since concluded that project and for the duration of my PhD, I will use Nuclear Magnetic Resonance Spectroscopy to unravel the mysteries still surrounding the interaction between the AAA+ cytosolic enzyme p97 and its co-factor p47. Outside of the lab, I enjoy listening to true crime podcasts as I bake goodies and I love playing hide and seek with my two dogs, Reese and Talia, or snuggling up with my kitty, Lady.",
     "research": "Protein-protein interaction between p97 and its co-factor p47 using NMR spectroscopy",
     "startYear": 2024,
-    "image": "megan.jpeg"
+    "image": "megan.jpeg",
+    "education": [
+      "BSc, University of Guelph, 2018-2023",
+      "PhD, University of Guelph, 2024-current"
+    ]
   },
   {
     "id": "logan-fanning",
@@ -30,10 +34,14 @@
     "role": "MSc Student",
     "category": "graduate",
     "bio": "BSc, University of Guelph (2019-2024)",
-    "detailedBio": "Pursuing Master's in Chemistry with toxicology specialization. BSc from University of Guelph (2019-2024). Passion for pharmaceutical and biochemical science. Completed fourth-year research on p47's effect on p97 ATPase activity. Now researching DnaA protein in prokaryotic DNA replication. Enjoys chess, tennis, and hockey.",
+    "detailedBio": "My name is Logan and I am currently pursuing a Master’s degree in chemistry with a specialization in toxicology. My passion for science began in my high school chemistry class and has continued to grow ever since. I enjoy learning about pharmaceutical, nutritional, and biochemical science. My interest in biochemistry pushed me to reach out to Dr. Huang during the final year of my undergrad to complete a 4th year research project. My research involved characterizing the effect of p47 on p97 ATPase activity and investigating the functions of different binding motifs in p47. I have since shifted my focus to DnaA, a protein involved in the DNA replication process of prokaryotic cells. In my free time I enjoy hanging out with friends, playing chess, tennis, and hockey.",
     "research": "DnaA protein involved in prokaryotic DNA replication",
     "startYear": 2024,
-    "image": "logan.png"
+    "image": "logan.png",
+    "education": [
+      "BSc, University of Guelph, 2019-2024",
+      "MSc, University of Guelph, 2024-current"
+    ]
   },
   {
     "id": "peter-kim",
@@ -41,10 +49,14 @@
     "role": "MSc Student",
     "category": "graduate",
     "bio": "BSc, University of Guelph (2019-2024)",
-    "detailedBio": "Completing Master's in Chemistry with toxicology focus. BSc from University of Guelph (2019-2024). Interested in cellular biology and organic chemistry. Conducted undergraduate research on p97-p47 interactions. Aspires toward medicine or drug research. Enjoys rock climbing, camping, golfing, and biking.",
+    "detailedBio": "My name is Peter and I am in the midst of completing my Master’s degree in chemistry with a specialization in toxicology. My passion for cellular biology and organic chemistry led me to discover Dr. Huang’s lab, which utilizes NMR to study proteins. I was fortunate enough to be selected as an Undergraduate Research Assistant (URA) for Dr. Huang, allowing me to continue my involvement in the lab and embark on a research project investigating the protein-protein interaction between the proteins p97 and p47. My ultimate goal is to pursue a graduate degree in either medicine or chemistry and engage in drug research and development. In my leisure time, I enjoy outdoor activities such as rock climbing, camping, golfing, and biking.",
     "research": "p97-p47 protein interactions",
     "startYear": 2024,
-    "image": "peterkim.png"
+    "image": "peterkim.png",
+    "education": [
+      "BSc, University of Guelph, 2019-2024",
+      "MSc, University of Guelph, 2024-current"
+    ]
   },
   {
     "id": "paige-kanters",
@@ -52,10 +64,14 @@
     "role": "MSc Student",
     "category": "graduate",
     "bio": "BSc, University of Guelph (2019-2024)",
-    "detailedBio": "Completed BPCH Co-op degree at University of Guelph. Joined lab in final undergraduate year, assisting with p47-p97 complex research using NMR spectroscopy. Currently investigating photoconvertible fluorescent protein mEos3.2 for structural insights. Enjoys crocheting, baking, and time with her cats.",
+    "detailedBio": "My name is Paige and I completed my undergraduate degree at the University of Guelph majoring in Biological and Pharmaceutical Chemistry with co-op (BPCH:Co-op). In the last year of my undergrad, I joined the Huang lab, assisting Megan Black with her project exploring the interactions in the p47-p97 protein complex using Paramagnetic Relaxation Enhancement (PRE) Nuclear Magnetic Resonance (NMR) spectroscopy. I’m currently pursuing my MSc in the Huang lab working with a photoconvertible fluorescent protein, called mEos3.2 to gain mechanistic and structural information about the p47-p97 complex as well as the archaebacterial homolog, VAT. Outside of the lab, I enjoy crocheting, baking desserts and bread as well as spending time with my cats, Willow and Poe.",
     "research": "Photoconvertible fluorescent protein mEos3.2",
     "startYear": 2024,
-    "image": "paige.jpg"
+    "image": "paige.jpg",
+    "education": [
+      "BSc, University of Guelph, 2019-2024",
+      "MSc, University of Guelph, 2024-current"
+    ]
   },
   {
     "id": "max-wong",
@@ -63,46 +79,69 @@
     "role": "MSc Student",
     "category": "graduate",
     "bio": "BSc, University of Toronto (2021-2025)",
-    "detailedBio": "Recently completed Honours BSc in Forensic Chemistry from University of Toronto. Passionate about analytical chemistry and spectroscopic protein interaction analysis. Researching potential protein binders for Transthyretin (TTR) to prevent aggregation. Enjoys basketball, golf, and fishing.",
+    "detailedBio": "My name is Max, and I am currently pursuing a Master’s degree in chemistry with a specialization in toxicology. I recently obtained my Honours Bachelor of Science degree in Forensic Chemistry from the University of Toronto. During this time, I discovered my interest and passion for analytical chemistry, toxicology, and pharmacology, specifically using spectroscopic techniques for the analysis of protein-protein interactions. This interest led me to reach out to Dr. Huang’s lab, where I am now researching potential protein binders for the amyloidogenic extracellular transport protein, Transthyretin (TTR), to prevent aggregate formation. Outside of the lab, I enjoy playing basketball, golf, and fishing.",
     "research": "Protein binders for Transthyretin (TTR) to prevent aggregate formation",
     "startYear": 2025,
-    "image": "maxwong.jpg"
+    "image": "maxwong.jpg",
+    "education": [
+      "BSc, University of Toronto, 2021-2025",
+      "MSc, University of Guelph, 2025-current"
+    ]
   },
   {
     "id": "shaye-ryan",
     "name": "Shaye Ryan",
+    "role": "MSc Student",
+    "category": "graduate",
+    "bio": "BSc, University of Guelph (2020-2025)",
+    "detailedBio": "My name is Shaye, and I am pursuing my Master’s degree in chemistry in the Huang group. I had previously joined the Huang lab to pursue a fourth-year research project that studies the interactions between p47 and p97 using NMR spectroscopy. Throughout my undergraduate experiences, I have gained an interest in structural biology and the various methods of determining cellular structure and function. I want to learn more about how proteins interact with each other to build the complex network of cells and the biochemical pathways in our bodies. I believe that research in this field helps provide foundational knowledge in drug development and disease prognosis on the molecular level. I hope to continue in research once my project concludes and support our doctors and pharmacologists in the medical field. In my free time, I enjoy spending time with my friends, hiking, and traveling to new places.",
+    "image": "shaye.jpg",
+    "startYear": 2026,
+    "education": [
+      "BSc, University of Guelph, 2020-2025",
+      "MSc, University of Guelph, 2026-current"
+    ],
+    "research": "Interactions between p47 and p97 using NMR spectroscopy"
+  },
+  {
+    "id": "katrina-suichies",
+    "name": "Katrina Suichies",
     "role": "Undergraduate Student",
     "category": "undergraduate",
-    "bio": "Undergraduate researcher in the Huang Lab",
-    "detailedBio": "Fourth-year Biochemistry student with co-op. Studying p47-p97 interactions via NMR spectroscopy for research project. Interest in structural biology and cellular pathways. Aspires toward research roles supporting drug development. Enjoys hiking and traveling.",
-    "image": "shaye.jpg"
+    "bio": "BSc, University of Guelph (2022-current)",
+    "detailedBio": "My name is Katrina, and I’m heading into my 5th year studying Biomedical Toxicology at the University of Guelph. My interest in biochemistry and biophysics led me to discover Dr. Huang’s research which investigates the structure and functions of protein complexes. I was fortunate enough to be selected as an Undergraduate Research Assistant for Dr. Huang, allowing me to work on a project investigating the characterization of protein binders targeting p97 as potential cancer therapeutics. I believe this research will help to provide foundational knowledge in drug development and disease prognosis on the molecular level. In my free time, I enjoy rock climbing, running, and listening to music.",
+    "education": [
+      "BSc, University of Guelph, 2022-current"
+    ],
+    "research": "Characterization of protein binders targeting p97 as potential cancer therapeutics",
+    "image": "katrina.jpg"
   },
   {
     "id": "mahreen-chowdhury",
     "name": "Mahreen Chowdhury",
-    "role": "Undergraduate Student",
-    "category": "undergraduate",
-    "bio": "Undergraduate researcher in the Huang Lab",
-    "detailedBio": "Fourth-year Biomedical Toxicology with Co-op. Previously worked as pharmacy assistant. Received Undergraduate Research Award investigating ubiquitin variant binding affinities to p47. Pursues pharmaceutical industry interests. Enjoys drawing, painting, and socializing.",
-    "image": "mahreenchowdhury.jpg"
-  },
-  {
-    "id": "nathan-wong",
-    "name": "Nathan Wong",
-    "role": "Undergraduate Student",
-    "category": "undergraduate",
-    "bio": "Undergraduate researcher in the Huang Lab",
-    "detailedBio": "Fifth-year Biomedical Toxicology student. Working with GFP researching protein behavior and molecular interactions involving DNA aptamers. Also employed at university's Laboratory Services Division in analytical biology. Enjoys gaming, Pokémon, and fishing.",
-    "image": "nathanwong.jpg"
+    "role": "Alumni",
+    "category": "alumni",
+    "degree": "BSc, Biomedical Toxicology",
+    "bio": "University of Guelph",
+    "currentPosition": "Research student in the O'Flaherty group, University of Guelph"
   },
   {
     "id": "megan-humphrey",
     "name": "Megan Humphrey",
-    "role": "Undergraduate Student",
-    "category": "undergraduate",
-    "bio": "Undergraduate researcher in the Huang Lab",
-    "detailedBio": "Fifth-year Biomedical Toxicology (Co-op). Previously co-op student at Kenvue supporting Tylenol® R&D. Establishing in vitro substrate unfolding assay for p97-p47 translocation mechanism study. Investigating membrane remodeling protein interactions. Enjoys music, reading, and travel.",
-    "image": "meganhumprey.jpg"
+    "role": "Alumni",
+    "category": "alumni",
+    "degree": "BSc, Biomedical Toxicology",
+    "bio": "University of Guelph",
+    "currentPosition": "Sonography student at Conestoga College"
+  },
+  {
+    "id": "nathan-wong",
+    "name": "Nathan Wong",
+    "role": "Alumni",
+    "category": "alumni",
+    "degree": "BSc, Biomedical Toxicology",
+    "bio": "University of Guelph",
+    "currentPosition": "PharmD at University of Toronto"
   },
   {
     "id": "emilie-carson",

@@ -1,8 +1,10 @@
 export interface NewsItem {
   id: string
+  /** ISO date: `YYYY-MM-DD`, or `YYYY-MM` when only the month is known */
   date: string
   title: string
   content: string
+  link?: string
 }
 
 export interface TeamMember {
@@ -33,6 +35,7 @@ export interface Publication {
   month?: string
   link?: string
   status?: 'accepted' | 'submitted' | 'published'
+  resources?: { label: string; url: string }[]
 }
 
 export interface ResearchArea {

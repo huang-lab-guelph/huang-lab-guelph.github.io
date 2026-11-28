@@ -7,30 +7,60 @@
     "images": [
       {
         "id": 1,
+        "src": "/images/gallery/group-photos/photo-6.jpg",
+        "caption": "Halloween 2026",
+        "alt": "Lab group in Halloween costumes, 2026"
+      },
+      {
+        "id": 2,
+        "src": "/images/gallery/group-photos/photo-7.jpg",
+        "caption": "Lab group - Fall 2026",
+        "alt": "Lab group - Fall 2026"
+      },
+      {
+        "id": 3,
+        "src": "/images/gallery/group-photos/photo-8.jpg",
+        "caption": "Lab group - December 2025",
+        "alt": "Lab group - December 2025"
+      },
+      {
+        "id": 4,
+        "src": "/images/gallery/group-photos/photo-9.jpg",
+        "caption": "Lab group - illustrated by Mahreen Chowdhury",
+        "alt": "Illustration of the lab group by Mahreen Chowdhury"
+      },
+      {
+        "id": 5,
+        "src": "/images/gallery/group-photos/photo-10.jpg",
+        "caption": "Group Halloween costume - October 2025",
+        "alt": "Lab group in a group Halloween costume, October 2025"
+      },
+      {
+        "id": 6,
         "src": "/images/gallery/group-photos/photo-1.jpg",
         "caption": "Group photo - September 2024",
         "alt": "Huang Lab group photo from September 2024"
       },
       {
-        "id": 2,
+        "id": 7,
         "src": "/images/gallery/group-photos/photo-2.jpg",
         "caption": "Group photo - September 2023",
         "alt": "Huang Lab group photo from September 2023"
       },
       {
-        "id": 3,
+        "id": 8,
         "src": "/images/gallery/group-photos/photo-3.jpg",
         "caption": "Group photo - September 2022",
         "alt": "Huang Lab group photo from September 2022"
       },
       {
-        "id": 4,
+        "id": 9,
         "src": "/images/gallery/group-photos/photo-4.jpg",
         "caption": "Group photo - July 2022",
         "alt": "Huang Lab group photo from July 2022"
       },
       {
-        "id": 5,
+        "id": 10,
         "src": "/images/gallery/group-photos/photo-5.jpg",
         "caption": "Group photo - August 2021",
         "alt": "Huang Lab group photo from August 2021"
@@ -39,26 +69,90 @@
   },
   {
     "id": 2,
+    "title": "Summer 2026 Lab Outing to Exitus Escape Room",
+    "description": "Summer 2026 lab outing to Exitus Escape Room",
+    "slug": "escape-room-2026",
+    "images": [
+      {
+        "id": 1,
+        "src": "/images/gallery/escape-room-2026/photo-1.jpg",
+        "caption": "Exitus Escape Room - Summer 2026",
+        "alt": "Lab members at Exitus Escape Room, Summer 2026, group 1"
+      },
+      {
+        "id": 2,
+        "src": "/images/gallery/escape-room-2026/photo-2.jpg",
+        "caption": "Exitus Escape Room - Summer 2026",
+        "alt": "Lab members at Exitus Escape Room, Summer 2026, group 2"
+      }
+    ]
+  },
+  {
+    "title": "Conferences - Spring 2026",
+    "description": "Talks and posters at spring 2026 conferences",
+    "slug": "conferences-2026",
+    "images": [
+      {
+        "id": 1,
+        "src": "/images/gallery/conferences-2026/photo-1.jpg",
+        "caption": "Poster presentation - 2026",
+        "alt": "Lab member presenting a poster on protein inhibitors targeting amyloidogenic proteins"
+      },
+      {
+        "id": 2,
+        "src": "/images/gallery/conferences-2026/photo-2.jpg",
+        "caption": "Poster presentation - 2026",
+        "alt": "Lab member presenting a poster on ATP-dependent DnaA assembly and activity"
+      },
+      {
+        "id": 3,
+        "src": "/images/gallery/conferences-2026/photo-3.jpg",
+        "caption": "Oral presentation - 2026",
+        "alt": "Lab member giving a talk at a conference"
+      },
+      {
+        "id": 4,
+        "src": "/images/gallery/conferences-2026/photo-4.jpg",
+        "caption": "Oral presentation - 2026",
+        "alt": "Talk on the substrate delivery mechanism in the p97-p47 complex"
+      },
+      {
+        "id": 5,
+        "src": "/images/gallery/conferences-2026/photo-5.jpg",
+        "caption": "Award - 2026",
+        "alt": "Lab member holding a poster award certificate"
+      },
+      {
+        "id": 6,
+        "src": "/images/gallery/conferences-2026/photo-6.jpg",
+        "caption": "Oral presentation - 2026",
+        "alt": "Conference talk in a lecture hall"
+      }
+    ],
+    "id": 3
+  },
+  {
+    "id": 4,
     "title": "SOUSCC 53 at the University of Guelph",
     "description": "Conference event hosted at our home institution",
     "slug": "souscc-53",
     "images": [
       {
         "id": 1,
-        "src": "/images/gallery/souscc-53/photo-1.jpeg",
-        "caption": "SOUSCC 53 conference session",
-        "alt": "Conference presentation at SOUSCC 53"
-      },
-      {
-        "id": 2,
         "src": "/images/gallery/souscc-53/photo-2.jpeg",
         "caption": "SOUSCC 53 participants",
         "alt": "Group of participants at SOUSCC 53"
+      },
+      {
+        "id": 2,
+        "src": "/images/gallery/souscc-53/photo-1.jpeg",
+        "caption": "SOUSCC 53 conference session",
+        "alt": "Conference presentation at SOUSCC 53"
       }
     ]
   },
   {
-    "id": 3,
+    "id": 5,
     "title": "MOOT 35 at McGill University",
     "description": "Lab members participating in the MOOT competition",
     "slug": "moot-35",
@@ -111,79 +205,90 @@
         "caption": "MOOT 35 activities",
         "alt": "Activities at MOOT 35"
       }
-
     ]
   },
   {
-    "id": 4,
+    "id": 6,
     "title": "Celebrations!",
     "description": "Celebrating lab achievements and milestones",
     "slug": "celebrations",
     "images": [
       {
         "id": 1,
+        "src": "/images/gallery/celebrations/photo-6.jpg",
+        "caption": "Presentation - 2026",
+        "alt": "Lab member giving a presentation to an audience, 2026"
+      },
+      {
+        "id": 2,
         "src": "/images/gallery/celebrations/photo-1.jpg",
         "caption": "Competition winners - Adam McMahon and Megan Black placing 1st and 2nd at SOUCC51",
         "alt": "Adam McMahon and Megan Black celebrating their competition success"
       },
       {
-        "id": 2,
+        "id": 3,
         "src": "/images/gallery/celebrations/photo-2.jpg",
         "caption": "Lab celebration",
         "alt": "Lab members celebrating achievements"
       },
       {
-        "id": 3,
+        "id": 4,
         "src": "/images/gallery/celebrations/photo-3.jpg",
         "caption": "Achievement recognition",
         "alt": "Recognizing lab achievements"
-      },
-      {
-        "id": 4,
-        "src": "/images/gallery/celebrations/photo-4.jpg",
-        "caption": "Team success",
-        "alt": "Team celebrating success"
       },
       {
         "id": 5,
         "src": "/images/gallery/celebrations/photo-5.jpg",
         "caption": "Team success",
         "alt": "Team celebrating success"
+      },
+      {
+        "id": 6,
+        "src": "/images/gallery/celebrations/photo-4.jpg",
+        "caption": "Team success",
+        "alt": "Team celebrating success"
       }
     ]
   },
   {
-    "id": 5,
+    "id": 7,
     "title": "Fun Times!",
     "description": "Casual photos of lab activities and outings",
     "slug": "fun-times",
     "images": [
       {
         "id": 1,
-        "src": "/images/gallery/fun-times/photo-1.jpg",
-        "caption": "Lab social event",
-        "alt": "Lab members during social activities"
+        "src": "/images/gallery/fun-times/photo-6.jpg",
+        "caption": "Lab outing - 2026",
+        "alt": "Lab group posing in front of a colourful glow-in-the-dark mural, 2026"
       },
       {
         "id": 2,
-        "src": "/images/gallery/fun-times/photo-2.jpg",
-        "caption": "Team outing",
-        "alt": "Team outing and bonding"
-      },
-      {
-        "id": 3,
-        "src": "/images/gallery/fun-times/photo-3.png",
-        "caption": "Lab fun activities",
-        "alt": "Fun activities with lab members"
-      },
-      {
-        "id": 4,
         "src": "/images/gallery/fun-times/photo-4.png",
         "caption": "Team bonding",
         "alt": "Team bonding activities"
       },
       {
+        "id": 3,
+        "src": "/images/gallery/fun-times/photo-1.jpg",
+        "caption": "Lab social event",
+        "alt": "Lab members during social activities"
+      },
+      {
+        "id": 4,
+        "src": "/images/gallery/fun-times/photo-2.jpg",
+        "caption": "Team outing",
+        "alt": "Team outing and bonding"
+      },
+      {
         "id": 5,
+        "src": "/images/gallery/fun-times/photo-3.png",
+        "caption": "Lab fun activities",
+        "alt": "Fun activities with lab members"
+      },
+      {
+        "id": 6,
         "src": "/images/gallery/fun-times/photo-5.png",
         "caption": "Casual lab moments",
         "alt": "Casual moments in the lab"
@@ -191,7 +296,7 @@
     ]
   },
   {
-    "id": 6,
+    "id": 8,
     "title": "Pottery Outing!",
     "description": "Team pottery class activity",
     "slug": "pottery-outing",
@@ -217,7 +322,7 @@
     ]
   },
   {
-    "id": 7,
+    "id": 9,
     "title": "Presentations at SOUSCC 52 at Western University",
     "description": "Student presentations at the conference",
     "slug": "souscc-52-presentations",
