@@ -20,114 +20,96 @@ huang-lab-guelph.github.io/
 ├── .github/workflows/deploy.yml   # Build + deploy to GitHub Pages
 ├── src/
 │   ├── components/
-│   │   ├── Header.tsx             # Sticky nav, mobile menu, nav array
-│   │   ├── Footer.tsx             # Site footer
-│   │   ├── Hero.tsx               # Homepage hero
-│   │   ├── LabNews.tsx            # News feed, reads news.json
-│   │   └── TeamMemberModal.tsx    # Team member detail modal
-│   ├── layouts/
-│   │   └── Layout.tsx             # Header + main + Footer wrapper
-│   ├── pages/
-│   │   ├── Home.tsx               # Hero + LabNews only
-│   │   ├── Research.tsx
-│   │   ├── Group.tsx
-│   │   ├── Publications.tsx
-│   │   ├── Teaching.tsx
-│   │   ├── Gallery.tsx
-│   │   ├── Contact.tsx
-│   │   └── LabBuddy.tsx
-│   ├── data/                      # JSON content
-│   │   ├── news.json
-│   │   ├── team.json
-│   │   ├── publications.json
-│   │   └── gallery.json
+│   │   ├── Header.tsx             # Sticky nav, theme toggle, Join CTA, mobile menu
+│   │   ├── Footer.tsx             # Ink footer
+│   │   ├── PageHeader.tsx         # Top of every interior page
+│   │   ├── SectionHeading.tsx     # Eyebrow + serif section title (+ optional action)
+│   │   ├── Spectrum.tsx           # Decorative NMR spectrum line
+│   │   ├── ThemeToggle.tsx        # Light/dark switch
+│   │   └── TeamMemberModal.tsx    # Profile <dialog>
+│   ├── layouts/Layout.tsx         # Header + main + Footer, scroll reset, page titles
+│   ├── pages/                     # Home, Research, Group, Publications, News, Teaching, Gallery, Contact, LabBuddy
+│   ├── data/                      # JSON content (news, team, publications, gallery)
+│   ├── lib/
+│   │   ├── site.ts                # navigation, lab email, external profiles
+│   │   ├── theme.ts               # useTheme(), shared storage key
+│   │   ├── format.ts              # news date formatting, gallery thumbnail paths
+│   │   ├── teamImages.ts          # team photo lookup by filename
+│   │   └── utils.ts               # `cn()` (clsx + tailwind-merge), currently unused
 │   ├── types/index.ts             # Shared TypeScript interfaces
-│   ├── lib/utils.ts               # `cn()` (clsx + tailwind-merge), currently unused
-│   ├── hooks/                     # Empty
-│   ├── assets/                    # team/ and research/ images (hero/, icons/ empty)
+│   ├── assets/                    # team/ and research/ images
 │   ├── App.tsx                    # HashRouter + route table
 │   ├── main.tsx                   # React entry, imports index.css
-│   ├── index.css                  # Tailwind directives, design tokens, utilities
-│   └── App.css                    # Unused Vite template leftover, not imported
-├── public/images/gallery/         # Gallery photos, one folder per collection
-├── index.html                     # HTML entry, loads Crimson Pro from Google Fonts
+│   └── index.css                  # Tailwind directives, design tokens, components, utilities
+├── public/
+│   ├── images/gallery/            # Gallery photos (+ thumbs/), one folder per collection
+│   ├── papers/                    # Paper PDFs and SI
+│   ├── labbuddy/nmr-titration/    # Standalone NMR Titration Planner (static app, PWA)
+│   └── favicon.svg
+├── index.html                     # HTML entry, fonts, theme bootstrap script
 ├── vite.config.ts                 # base '/', `@` alias -> ./src
-├── tailwind.config.js             # Maps the CSS custom properties to Tailwind colors
+├── tailwind.config.js             # Maps the CSS custom properties to Tailwind colours and fonts
 └── package.json
 ```
 
 ## Routes
-Defined in `src/App.tsx`, mirrored by the `navigation` array in `src/components/Header.tsx`. HashRouter, so real URLs are `/#/research` etc.
+Defined in `src/App.tsx`. The `navigation` array in `src/lib/site.ts` drives the header, the footer and the per-page `document.title` (set in `Layout.tsx`). HashRouter, so real URLs are `/#/research` etc.
 
-| Path | Page |
-| --- | --- |
-| `/` | Home |
-| `/research` | Research |
-| `/group` | Group |
-| `/publications` | Publications |
-| `/teaching` | Teaching |
-| `/gallery` | Gallery |
-| `/contact` | Contact |
-| `/labbuddy` | LabBuddy |
+| Path | Page | Nav label |
+| --- | --- | --- |
+| `/` | Home | (brand link) |
+| `/research` | Research | Research |
+| `/group` | Group | People |
+| `/publications` | Publications | Publications |
+| `/news` | News | News |
+| `/teaching` | Teaching | Teaching |
+| `/gallery` | Gallery | Gallery |
+| `/contact` | Contact | Contact (also the "Join the lab" CTA) |
+| `/labbuddy` | LabBuddy | LabBuddy |
 
-Adding a route means editing both `App.tsx` and the `navigation` array in `Header.tsx`.
+Adding a route means editing both `App.tsx` and `navigation` in `src/lib/site.ts`.
+
+The NMR Titration Planner is a standalone static app at `public/labbuddy/nmr-titration/` (served at `/labbuddy/nmr-titration/`), not a React route. It carries its own copy of the design tokens and fonts; keep it in sync with `src/index.css` when the tokens change.
 
 ## Design System
 
-The site uses a watercolor-inspired palette: a warm cream canvas with a teal primary and a soft botanical-green accent. It is **not** blue.
+Editorial and journal-like, built for an academic audience (in priority order: prospective students, current students, researchers, grant reviewers, general public). Warm paper, deep ink, a deep teal primary and a sparing gold accent. Thin hairline borders rather than shadows. The recurring motif is an NMR spectrum line (`src/components/Spectrum.tsx`).
 
 ### Design tokens
-All colors are HSL triples declared as CSS custom properties on `:root` in `src/index.css`, and exposed as Tailwind colors in `tailwind.config.js`. Use the Tailwind token (`bg-primary`, `text-foreground`, `border-border`) or `hsl(var(--primary))` in raw CSS. Do not hardcode hex values.
+All colours are HSL triples declared as CSS custom properties in `src/index.css` and exposed as Tailwind colours in `tailwind.config.js`. Use the Tailwind token (`bg-primary`, `text-foreground`, `border-border`) or `hsl(var(--primary))` in raw CSS. Do not hardcode colours.
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--background` | `45 60% 95%` | Warm cream page canvas |
-| `--foreground` | `180 30% 25%` | Deep teal body text |
-| `--card` | `45 50% 98%` | Near-white warm card surface |
-| `--card-foreground` | `180 30% 25%` | Text on cards |
-| `--popover` | `45 50% 98%` | Popover surface |
-| `--popover-foreground` | `180 30% 25%` | Text on popovers |
-| `--primary` | `180 45% 45%` | Teal - CTAs, links, emphasis |
-| `--primary-foreground` | `45 60% 98%` | Text on primary |
-| `--secondary` | `45 65% 88%` | Soft yellow/cream |
-| `--secondary-foreground` | `180 30% 25%` | Text on secondary |
-| `--muted` | `45 40% 90%` | Muted cream surface |
-| `--muted-foreground` | `180 20% 45%` | Secondary text |
-| `--accent` | `150 35% 70%` | Botanical green |
-| `--accent-foreground` | `180 30% 20%` | Text on accent |
-| `--destructive` | `0 70% 55%` | Errors, destructive actions |
-| `--destructive-foreground` | `45 60% 98%` | Text on destructive |
-| `--border` | `45 30% 85%` | Borders (also the global `*` border color) |
-| `--input` | `45 30% 88%` | Input borders |
-| `--ring` | `180 45% 45%` | Focus ring (same teal as primary) |
-| `--radius` | `0.75rem` | Base radius; Tailwind `rounded-lg/md/sm` derive from it |
+| Token | Light | Dark | Role |
+| --- | --- | --- | --- |
+| `--background` | `40 23% 96%` | `214 35% 8%` | Page paper |
+| `--foreground` | `215 45% 12%` | `40 20% 90%` | Ink, body text |
+| `--card` | `0 0% 100%` | `214 30% 11%` | Raised surfaces |
+| `--primary` | `189 78% 24%` | `187 50% 58%` | Deep teal: CTAs, links, emphasis |
+| `--secondary` / `--muted` | `40 22% 91%` / `40 18% 92%` | `214 25% 15%` / `214 25% 14%` | Quiet surfaces, tags |
+| `--muted-foreground` | `215 16% 36%` | `214 12% 66%` | Secondary text |
+| `--accent` | `38 72% 46%` | `38 70% 58%` | Gold: rules, markers, large type only (not body text) |
+| `--ink` / `--ink-foreground` / `--ink-muted` | dark | dark | Ink panels (footer, recruiting band) that stay dark in both themes |
+| `--border` / `--input` | `38 16% 84%` / `38 14% 78%` | `214 20% 20%` / `214 20% 26%` | Hairlines, input borders |
+| `--radius` | `0.375rem` | | `rounded-md`; `sm`/`lg` derive from it |
 
-There is no dark mode: the tokens are defined once on `:root`, with no `.dark` block and no `darkMode` setting in the Tailwind config.
-
-### Custom utilities
-Defined in the `@layer utilities` block of `src/index.css`:
-- `.bg-watercolor-teal`, `.bg-watercolor-cream` - gradient washes (currently used only by `Hero.tsx`)
-- `.shadow-organic`, `.shadow-organic-lg` - soft teal-tinted elevation shadows, used in place of Tailwind's default shadows
+### Light and dark themes
+`:root[data-theme='dark']` overrides the tokens. An inline script in `index.html` sets `data-theme` before first paint from `localStorage['huanglab-theme']`, falling back to `prefers-color-scheme`. `useTheme()` in `src/lib/theme.ts` and `ThemeToggle.tsx` change it. The planner reads and writes the same key, so the choice carries across.
 
 ### Typography
-- **Body**: system font stack, set on `body` in `src/index.css` (`-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`).
-- **Headings**: `h1`-`h6` are set in `"Crimson Pro", Georgia, "Times New Roman", serif` at weight 600 with `-0.02em` letter-spacing, via a base-layer rule in `src/index.css`. Crimson Pro is loaded from Google Fonts in `index.html`.
-- `font-serif` in Tailwind is remapped to the same Crimson Pro stack, for serif text outside heading tags.
+Loaded from Google Fonts in `index.html`:
+- `font-serif`: **Newsreader** - all headings (base-layer rule, weight 500) and display text.
+- `font-sans`: **Instrument Sans** - body and UI (set on `body`).
+- `font-mono`: **IBM Plex Mono** - eyebrows, labels, dates, numbers, DOIs.
 
-### Known inconsistency: tokens vs hardcoded Tailwind colors
-The codebase is midway through the watercolor redesign. Some files use the design tokens throughout; others still carry Tailwind's default greys and `bg-white` from before the redesign, and a few mix both.
+### Building blocks
+- Components: `PageHeader` (top of every interior page), `SectionHeading`, `Spectrum`, `ThemeToggle`, `TeamMemberModal` (native `<dialog>`).
+- `@layer components` in `src/index.css`: `.page-container`, `.eyebrow`, `.prose-body`, `.btn` + `.btn-primary` / `.btn-outline` / `.btn-on-ink`, `.link-arrow`, `.link-inline`, `.surface`, `.tag`.
+- `@layer utilities`: `.bg-paper` (soft wash behind headers), `.animate-rise`, `.animate-draw`, `.text-balance`, `.text-pretty`. Motion is disabled under `prefers-reduced-motion`.
 
-- Token-based: `Header.tsx`, `Footer.tsx`, `Hero.tsx`, `LabBuddy.tsx`, `Layout.tsx`
-- Substantially hardcoded (`bg-white`, `text-gray-*`, `border-gray-*`): `Contact.tsx`, `Research.tsx`, `Teaching.tsx`, `Group.tsx`, `Publications.tsx`, `Gallery.tsx`, `TeamMemberModal.tsx`
-
-New code should use the tokens. Converting the hardcoded pages is a wanted but unscheduled cleanup; it is a visual change, so do it deliberately rather than as a drive-by edit.
-
-### Component conventions
-- Responsive, mobile-first
-- Semantic HTML and ARIA labels on icon-only or decorative elements
-- Tailwind spacing scale, no ad-hoc pixel values
-- Hover and focus states on anything interactive
-- `shadow-organic` rather than Tailwind's default shadows
+### Conventions
+- Responsive, mobile-first; nothing may overflow a 390px viewport.
+- Semantic HTML; `aria-hidden` on decorative SVGs; visible focus rings (`ring-ring`) on everything interactive.
+- Use the building blocks above instead of re-styling headers, buttons or labels per page.
+- Do not invent content. Copy comes from the lab (the old site was ruihuang-lab.com).
 
 ## Data Management
 
@@ -135,16 +117,18 @@ Content lives in JSON under `src/data/` and is imported directly by the componen
 
 | File | Shape | Consumed by |
 | --- | --- | --- |
-| `news.json` | `NewsItem[]` | `LabNews.tsx` |
-| `team.json` | `TeamMember[]` | `Group.tsx` |
-| `publications.json` | `Publication[]` | `Publications.tsx` |
-| `gallery.json` | `GalleryCollection[]` | `Gallery.tsx` |
+| `news.json` | `NewsItem[]` | `News.tsx`, `Home.tsx` |
+| `team.json` | `TeamMember[]` | `Group.tsx`, `Home.tsx` |
+| `publications.json` | `Publication[]` | `Publications.tsx`, `Home.tsx` |
+| `gallery.json` | `GalleryCollection[]` | `Gallery.tsx`, `Home.tsx` |
 
 Interfaces are in `src/types/index.ts`: `NewsItem`, `TeamMember`, `Publication`, `ResearchArea`, `GalleryImage`, `GalleryCollection`. `ResearchArea` is declared but not currently used by any page.
 
-Team photos live in `src/assets/team/` and are bundled by Vite. `team.json` stores only a bare filename in `image`; `Group.tsx` resolves it through an explicit `imageMap` of static imports, so adding a team member means adding both the JSON entry and an import plus `imageMap` line in `Group.tsx`.
+Team photos live in `src/assets/team/` and are bundled by Vite. `team.json` stores only a bare filename in `image`; `src/lib/teamImages.ts` globs the folder, so adding a member means adding the photo and the JSON entry. Keep photos under about 1200px on the long side.
 
-Gallery photos live in `public/images/gallery/<collection>/` and are referenced by absolute path from `gallery.json`, so they are copied verbatim and not hashed. See `public/images/gallery/README.md` and `src/assets/README.md` for the per-folder conventions.
+Paper PDFs and supplementary files (previously hosted on the old WordPress site) live in `public/papers/` and are linked by absolute path from `publications.json` (`link` or `resources`) and `news.json` (`link`).
+
+Gallery photos live in `public/images/gallery/<collection>/` and are referenced by absolute path from `gallery.json`, so they are copied verbatim and not hashed. Grids load a 1000px thumbnail from `<collection>/thumbs/<name>.jpg` (falling back to the original if missing); the lightbox loads the original. See `public/images/gallery/README.md` and `src/assets/README.md` for the per-folder conventions.
 
 There is no shadcn component library in the repo - only the shadcn token naming convention. `class-variance-authority` is a dependency but is not imported anywhere, and `cn()` in `src/lib/utils.ts` has no call sites yet.
 
@@ -180,11 +164,12 @@ Non-technical contributors can edit the JSON files in `src/data/`. Changes must 
 ### Adding a page
 1. Create `src/pages/NewPage.tsx`
 2. Add the route in `src/App.tsx`
-3. Add an entry to the `navigation` array in `src/components/Header.tsx`
+3. Add an entry to `navigation` in `src/lib/site.ts`
+4. Start the page with `PageHeader`
 
 ### Adding a component
 1. Create `src/components/ComponentName.tsx`
-2. Style with the design tokens and `shadow-organic`, matching `Header.tsx` or `Hero.tsx`
+2. Style with the design tokens and the building blocks in `src/index.css`; check it in both themes and at 390px
 
 ## Resources
 - [Vite](https://vitejs.dev/)

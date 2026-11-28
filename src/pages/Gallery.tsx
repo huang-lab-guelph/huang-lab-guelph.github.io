@@ -1,188 +1,164 @@
-import { useState } from 'react'
-import { X, ChevronLeft, ChevronRight, Images } from 'lucide-react'
-import { GalleryCollection, GalleryImage } from '@/types'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, X } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
+import { galleryThumb } from '@/lib/format'
+import type { GalleryCollection } from '@/types'
 import galleryData from '@/data/gallery.json'
 
-export default function Gallery() {
-  const collections = galleryData as GalleryCollection[]
-  const [selectedImage, setSelectedImage] = useState<{
-    image: GalleryImage
-    collection: GalleryCollection
-  } | null>(null)
+const collections = galleryData as GalleryCollection[]
 
-  const openLightbox = (image: GalleryImage, collection: GalleryCollection) => {
-    setSelectedImage({ image, collection })
-  }
+interface Selection {
+  collection: number
+  image: number
+}
 
-  const closeLightbox = () => {
-    setSelectedImage(null)
-  }
+function Lightbox({ selection, onClose, onMove }: { selection: Selection | null; onClose: () => void; onMove: (delta: number) => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
 
-  const navigateImage = (direction: 'prev' | 'next') => {
-    if (!selectedImage) return
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (selection && !dialog.open) dialog.showModal()
+    if (!selection && dialog.open) dialog.close()
+  }, [selection])
 
-    const currentCollection = selectedImage.collection
-    const currentIndex = currentCollection.images.findIndex(
-      (img) => img.id === selectedImage.image.id
-    )
-
-    let newIndex: number
-    if (direction === 'prev') {
-      newIndex = currentIndex > 0 ? currentIndex - 1 : currentCollection.images.length - 1
-    } else {
-      newIndex = currentIndex < currentCollection.images.length - 1 ? currentIndex + 1 : 0
+  useEffect(() => {
+    if (!selection) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') onMove(-1)
+      if (e.key === 'ArrowRight') onMove(1)
     }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [selection, onMove])
 
-    setSelectedImage({
-      image: currentCollection.images[newIndex],
-      collection: currentCollection,
-    })
-  }
+  const collection = selection ? collections[selection.collection] : null
+  const image = collection && selection ? collection.images[selection.image] : null
 
-  // Handle keyboard navigation
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') closeLightbox()
-    if (e.key === 'ArrowLeft') navigateImage('prev')
-    if (e.key === 'ArrowRight') navigateImage('next')
-  }
+  const navButton =
+    'absolute top-1/2 z-10 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white'
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-      {/* Header */}
-      <div className="mb-12">
-        <div className="flex items-center gap-3 mb-4">
-          <Images className="w-10 h-10 text-primary" />
-          <h1 className="text-4xl font-bold text-foreground">Gallery</h1>
-        </div>
-        <p className="text-lg text-muted-foreground leading-relaxed">
-          Photos from lab events, conferences, and team activities
-        </p>
-      </div>
-
-      {/* Collections */}
-      <div className="space-y-16">
-        {collections.map((collection) => (
-          <section key={collection.id} id={collection.slug}>
-            {/* Collection Header */}
-            <div className="mb-8">
-              <h2 className="text-3xl font-bold text-foreground mb-3">
-                {collection.title}
-              </h2>
-              <p className="text-muted-foreground">{collection.description}</p>
-            </div>
-
-            {/* Image Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {collection.images.map((image) => (
-                <div
-                  key={image.id}
-                  className="group relative aspect-[4/3] overflow-hidden rounded-lg bg-muted cursor-pointer shadow-md hover:shadow-xl transition-all duration-300"
-                  onClick={() => openLightbox(image, collection)}
-                >
-                  <img
-                    src={image.src}
-                    alt={image.alt}
-                    className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    onError={(e) => {
-                      // Fallback for missing images
-                      const target = e.target as HTMLImageElement
-                      target.src = `https://placehold.co/600x450/e5e7eb/6b7280?text=${encodeURIComponent(
-                        collection.title
-                      )}`
-                    }}
-                  />
-                  {/* Overlay */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="absolute bottom-0 left-0 right-0 p-4">
-                      <p className="text-white text-sm font-medium line-clamp-2">
-                        {image.caption}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
-
-      {/* Lightbox Modal */}
-      {selectedImage && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm"
-          onClick={closeLightbox}
-          onKeyDown={handleKeyDown}
-          tabIndex={0}
-        >
-          {/* Close Button */}
-          <button
-            onClick={closeLightbox}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
-            aria-label="Close lightbox"
-          >
-            <X className="w-6 h-6" />
-          </button>
-
-          {/* Previous Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              navigateImage('prev')
-            }}
-            className="absolute left-4 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
-            aria-label="Previous image"
-          >
-            <ChevronLeft className="w-8 h-8" />
-          </button>
-
-          {/* Next Button */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              navigateImage('next')
-            }}
-            className="absolute right-4 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors z-10"
-            aria-label="Next image"
-          >
-            <ChevronRight className="w-8 h-8" />
-          </button>
-
-          {/* Image Container */}
-          <div
-            className="relative max-w-7xl max-h-[90vh] mx-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={selectedImage.image.src}
-              alt={selectedImage.image.alt}
-              className="max-h-[80vh] max-w-full object-contain rounded-lg"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement
-                target.src = `https://placehold.co/1200x900/e5e7eb/6b7280?text=${encodeURIComponent(
-                  selectedImage.collection.title
-                )}`
-              }}
-            />
-            {/* Caption */}
-            <div className="mt-4 bg-white/10 backdrop-blur-sm rounded-lg p-4">
-              <p className="text-white text-center text-sm">
-                {selectedImage.image.caption}
-              </p>
-              <p className="text-white/60 text-center text-xs mt-1">
-                {selectedImage.collection.title}
-              </p>
-            </div>
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      aria-label={image ? image.caption : 'Photo viewer'}
+      className="m-0 h-full max-h-none w-full max-w-none bg-black/95 p-0 text-white backdrop:bg-black/80"
+    >
+      {collection && image && selection && (
+        <div className="flex h-full flex-col" onClick={(e) => e.target === e.currentTarget && onClose()}>
+          <div className="flex items-center justify-between gap-4 px-5 py-4">
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-white/60">
+              {collection.title} · {selection.image + 1} / {collection.images.length}
+            </p>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              aria-label="Close photo viewer"
+              autoFocus
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
           </div>
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-20" onClick={(e) => e.target === e.currentTarget && onClose()}>
+            {collection.images.length > 1 && (
+              <button type="button" onClick={() => onMove(-1)} className={`${navButton} left-3 sm:left-6`} aria-label="Previous photo">
+                <ChevronLeft className="h-6 w-6" aria-hidden="true" />
+              </button>
+            )}
+            <img key={image.src} src={image.src} alt={image.alt} className="max-h-full max-w-full animate-rise rounded object-contain" />
+            {collection.images.length > 1 && (
+              <button type="button" onClick={() => onMove(1)} className={`${navButton} right-3 sm:right-6`} aria-label="Next photo">
+                <ChevronRight className="h-6 w-6" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          <p className="px-5 py-5 text-center font-serif text-lg text-white/90">{image.caption}</p>
         </div>
       )}
+    </dialog>
+  )
+}
 
-      {/* Instructions */}
-      <div className="mt-16 p-6 bg-muted rounded-lg border border-border">
-        <p className="text-sm text-muted-foreground text-center">
-          <strong>Tip:</strong> Click on any image to view it in full size. Use arrow keys or
-          navigation buttons to browse through photos.
-        </p>
+export default function Gallery() {
+  const [selection, setSelection] = useState<Selection | null>(null)
+
+  const move = useCallback((delta: number) => {
+    setSelection((s) => {
+      if (!s) return s
+      const n = collections[s.collection].images.length
+      return { ...s, image: (s.image + delta + n) % n }
+    })
+  }, [])
+
+  return (
+    <>
+      <PageHeader eyebrow="Gallery" title="Lab life" intro="Group photos, conferences, celebrations and the occasional escape room." />
+
+      <div className="page-container py-12 sm:py-16">
+        <nav aria-label="Collections" className="mb-14 flex flex-wrap gap-2">
+          {collections.map((c) => (
+            <a
+              key={c.slug}
+              href={`#${c.slug}`}
+              onClick={(e) => {
+                e.preventDefault()
+                document.getElementById(c.slug)?.scrollIntoView({ behavior: 'smooth' })
+              }}
+              className="tag normal-case tracking-normal hover:border-primary/40 hover:text-primary"
+            >
+              {c.title}
+            </a>
+          ))}
+        </nav>
+
+        <div className="space-y-20">
+          {collections.map((collection, ci) => (
+            <section key={collection.slug} id={collection.slug} aria-labelledby={`${collection.slug}-h`} className="scroll-mt-24">
+              <div className="mb-6 flex flex-col gap-1 border-b border-border pb-4 sm:flex-row sm:items-end sm:justify-between">
+                <h2 id={`${collection.slug}-h`} className="text-3xl leading-tight">
+                  {collection.title}
+                </h2>
+                <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">
+                  {collection.images.length} photos
+                </p>
+              </div>
+              <ul className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+                {collection.images.map((image, ii) => (
+                  <li key={image.src}>
+                    <button
+                      type="button"
+                      onClick={() => setSelection({ collection: ci, image: ii })}
+                      className="group relative block aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      aria-label={`Open photo: ${image.caption}`}
+                    >
+                      <img
+                        src={galleryThumb(image.src)}
+                        alt={image.alt}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          // Fall back to the original if a thumbnail has not been generated yet.
+                          const img = e.currentTarget
+                          if (img.src !== new URL(image.src, location.href).href) img.src = image.src
+                        }}
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 to-transparent p-3 pt-10 text-left text-sm font-medium text-white opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+                        {image.caption}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       </div>
-    </div>
+
+      <Lightbox selection={selection} onClose={() => setSelection(null)} onMove={move} />
+    </>
   )
 }

@@ -1,259 +1,135 @@
-import { Mail, MapPin, Building2, Twitter, Linkedin, GraduationCap, Users, Github, UserCircle } from 'lucide-react'
+import { ArrowUpRight, Mail } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
+import { LAB_EMAIL, profiles } from '@/lib/site'
+
+const interests = ['Protein science', 'Biomolecular NMR spectroscopy', 'Structural biology', 'Protein dynamics']
+
+const places = [
+  { label: 'Lab', room: 'MacN-129' },
+  { label: 'Office', room: 'MacN-124' },
+]
 
 export default function Contact() {
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-      {/* Header */}
-      <div className="mb-12">
-        <h1 className="text-4xl font-bold text-foreground mb-4">Contact Us</h1>
-        <p className="text-xl text-muted-foreground leading-relaxed font-serif">
-          Get in touch with our research group at the University of Guelph
-        </p>
-      </div>
+    <>
+      <PageHeader
+        eyebrow="Join & contact"
+        title="Join the Huang Lab"
+        intro="We are currently recruiting motivated undergraduate and graduate students (MSc & PhD). Join us if you are interested in protein science or biomolecular NMR."
+        actions={
+          <a href={`mailto:${LAB_EMAIL}`} className="btn btn-primary px-6 py-3">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            Email Dr. Huang to apply
+          </a>
+        }
+      />
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Contact Information */}
-        <div className="space-y-6">
-          {/* Primary Contact */}
-          <div className="bg-card rounded-xl shadow-md border border-border p-6">
-            <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-2">
-              <Mail className="w-6 h-6 text-primary" />
-              Primary Contact
+      <div className="page-container space-y-20 py-16 sm:py-20">
+        <section className="grid gap-10 lg:grid-cols-12" aria-labelledby="apply">
+          <div className="lg:col-span-4">
+            <p className="eyebrow">Prospective students</p>
+            <h2 id="apply" className="mt-4 text-3xl">
+              How to apply
             </h2>
-            <div className="space-y-4">
-              <div>
-                <h3 className="text-foreground mb-1">Dr. Rui Huang</h3>
-                <p className="text-muted-foreground text-sm mb-2 font-serif">Assistant Professor</p>
-                <a
-                  href="mailto:rhuang08@uoguelph.ca"
-                  className="text-primary hover:text-primary/80 transition-colors inline-flex items-center gap-2"
-                >
-                  <Mail className="w-4 h-4" />
-                  rhuang08@uoguelph.ca
-                </a>
-              </div>
-            </div>
           </div>
-
-          {/* Laboratory Location */}
-          <div className="bg-card rounded-xl shadow-md border border-border p-6">
-            <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-2">
-              <MapPin className="w-6 h-6 text-primary" />
-              Laboratory Location
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <Building2 className="w-5 h-5 text-muted-foreground/60 mt-0.5 flex-shrink-0" />
-                <div>
-                  <p className="font-medium text-foreground font-serif">MacN-129</p>
-                  <p className="text-muted-foreground font-serif">482 Gordon St</p>
-                  <p className="text-muted-foreground font-serif">Guelph, ON N1G 1Y4</p>
-                  <p className="text-muted-foreground font-serif">Canada</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Office Location */}
-          <div className="bg-card rounded-xl shadow-md border border-border p-6">
-            <h2 className="text-2xl font-bold text-foreground mb-6 flex items-center gap-2">
-              <Building2 className="w-6 h-6 text-primary" />
-              Office Location
-            </h2>
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <Building2 className="w-5 h-5 text-muted-foreground/60 mt-0.5 flex-shrink-0" />
-                <div>
-                  <p className="font-medium text-foreground">MacN-124</p>
-                  <p className="text-muted-foreground">482 Gordon St</p>
-                  <p className="text-muted-foreground">Guelph, ON N1G 1Y4</p>
-                  <p className="text-muted-foreground">Canada</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Social Media & Professional Networks */}
-          <div className="bg-card rounded-xl shadow-md border border-border p-6">
-            <h2 className="text-2xl font-bold text-foreground mb-6">Connect With Us</h2>
-            <div className="space-y-4">
-              <a
-                href="https://twitter.com/Ruihuangchem"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 text-foreground hover:text-primary transition-colors"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Twitter className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-medium">Twitter</p>
-                  <p className="text-sm text-muted-foreground">@Ruihuangchem</p>
-                </div>
-              </a>
-
-              <a
-                href="https://linkedin.com/in/rui-huang-82108565/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 text-foreground hover:text-primary transition-colors"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Linkedin className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-medium">LinkedIn</p>
-                  <p className="text-sm text-muted-foreground">Rui Huang</p>
-                </div>
-              </a>
-
-              <a
-                href="https://researchgate.net/profile/Rui_Huang3"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 text-foreground hover:text-primary transition-colors"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <GraduationCap className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-medium">ResearchGate</p>
-                  <p className="text-sm text-muted-foreground">Rui Huang</p>
-                </div>
-              </a>
-
-              <a
-                href="https://scholar.google.com/citations?user=WqYyo04AAAAJ&hl=en"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 text-foreground hover:text-primary transition-colors"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <GraduationCap className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-medium">Google Scholar</p>
-                  <p className="text-sm text-muted-foreground">Rui Huang</p>
-                </div>
-              </a>
-
-              <a
-                href="https://orcid.org/0000-0002-4064-6397"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 text-foreground hover:text-primary transition-colors"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <UserCircle className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-medium">ORCID</p>
-                  <p className="text-sm text-muted-foreground">0000-0002-4064-6397</p>
-                </div>
-              </a>
-
-              <a
-                href="https://github.com/huang-lab-guelph"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-3 text-foreground hover:text-primary transition-colors"
-              >
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <Github className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-medium">GitHub</p>
-                  <p className="text-sm text-muted-foreground">huang-lab-guelph</p>
-                </div>
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* Recruitment & Map Section */}
-        <div className="space-y-6">
-          {/* Join Our Lab */}
-          <div className="bg-gradient-to-br from-primary/5 to-accent/5 rounded-xl shadow-md border-2 border-primary/20 p-8">
-            <div className="flex items-center gap-3 mb-4">
-              <Users className="w-8 h-8 text-primary" />
-              <h2 className="text-2xl font-bold text-foreground">Join Our Lab</h2>
-            </div>
-            <p className="text-muted-foreground leading-relaxed mb-6">
-              We are actively recruiting <strong>motivated undergraduate and graduate students (MSc & PhD)</strong> interested in:
-            </p>
-            <ul className="space-y-2 mb-6">
-              <li className="flex items-start gap-2">
-                <span className="text-primary mt-1">•</span>
-                <span className="text-muted-foreground">Protein Science</span>
+          <div className="lg:col-span-8">
+            <ol className="divide-y divide-border border-y border-border">
+              <li className="grid gap-1 py-5 sm:grid-cols-[3rem_1fr]">
+                <span className="font-mono text-sm text-accent">01</span>
+                <p>
+                  Email <a href={`mailto:${LAB_EMAIL}`} className="link-inline">Dr. Rui Huang</a> to apply, telling her a little
+                  about yourself and what draws you to the lab's research.
+                </p>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-primary mt-1">•</span>
-                <span className="text-muted-foreground">Biomolecular NMR Spectroscopy</span>
+              <li className="grid gap-1 py-5 sm:grid-cols-[3rem_1fr]">
+                <span className="font-mono text-sm text-accent">02</span>
+                <p>
+                  Graduate applicants also apply through the{' '}
+                  <a href="https://gwc2.on.ca/how-to-apply/" target="_blank" rel="noopener noreferrer" className="link-inline">
+                    Guelph-Waterloo Centre for Graduate Work in Chemistry and Biochemistry (GWC²)
+                  </a>
+                  .
+                </p>
               </li>
-              <li className="flex items-start gap-2">
-                <span className="text-primary mt-1">•</span>
-                <span className="text-muted-foreground">Structural Biology</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-primary mt-1">•</span>
-                <span className="text-muted-foreground">Protein Dynamics</span>
-              </li>
+            </ol>
+            <p className="mt-8 font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">Areas you will work in</p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {interests.map((i) => (
+                <li key={i} className="tag normal-case tracking-normal">
+                  {i}
+                </li>
+              ))}
             </ul>
-            <p className="text-muted-foreground mb-4">
-              If you're interested in joining our research group, please contact Dr. Huang directly:
-            </p>
-            <a
-              href="mailto:rhuang08@uoguelph.ca"
-              className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-lg font-semibold hover:bg-primary/90 transition-colors shadow-md"
-            >
-              <Mail className="w-5 h-5" />
-              Email Dr. Huang
+          </div>
+        </section>
+
+        <section className="grid gap-10 border-t border-border pt-16 lg:grid-cols-12" aria-labelledby="find">
+          <div className="lg:col-span-4">
+            <p className="eyebrow">Visit</p>
+            <h2 id="find" className="mt-4 text-3xl">
+              Find us
+            </h2>
+            <address className="mt-6 not-italic leading-relaxed text-muted-foreground">
+              Department of Chemistry
+              <br />
+              University of Guelph
+              <br />
+              MacNaughton Building
+              <br />
+              482 Gordon St, Guelph, ON N1G 1Y4
+              <br />
+              Canada
+            </address>
+            <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
+              {places.map((p) => (
+                <div key={p.label} className="bg-card p-5">
+                  <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">{p.label}</dt>
+                  <dd className="mt-1 font-serif text-2xl">{p.room}</dd>
+                </div>
+              ))}
+            </dl>
+            <a href="https://www.uoguelph.ca/chemistry/" target="_blank" rel="noopener noreferrer" className="link-arrow mt-6">
+              Department of Chemistry <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
-
-          {/* Map */}
-          <div className="bg-card rounded-xl shadow-md border border-border overflow-hidden">
-            <div className="p-6 border-b border-border">
-              <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-                <MapPin className="w-6 h-6 text-primary" />
-                Find Us
-              </h2>
-            </div>
-            <div className="aspect-video">
+          <div className="lg:col-span-8">
+            <div className="surface aspect-[4/3] overflow-hidden sm:aspect-video">
               <iframe
-                src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2906.6358776888146!2d-80.22777492346924!3d43.53165686001848!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x882b9a7a3e3a3e3d%3A0x3d3d3d3d3d3d3d3d!2sMacNaughton%20Building%2C%20University%20of%20Guelph!5e0!3m2!1sen!2sca!4v1234567890123!5m2!1sen!2sca"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen
+                src="https://maps.google.com/maps?q=MacNaughton%20Building%2C%20University%20of%20Guelph&z=16&output=embed"
+                className="h-full w-full border-0"
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
-                title="University of Guelph - MacNaughton Building Location"
-              ></iframe>
+                title="Map of the MacNaughton Building, University of Guelph"
+              />
             </div>
           </div>
+        </section>
 
-          {/* Department Info */}
-          <div className="bg-card rounded-xl shadow-md border border-border p-6">
-            <h2 className="text-xl font-bold text-foreground mb-4">Department Information</h2>
-            <div className="space-y-2 text-muted-foreground">
-              <p className="font-medium">Department of Chemistry</p>
-              <p>University of Guelph</p>
-              <p>MacNaughton Building</p>
-              <p>Guelph, Ontario, Canada</p>
-              <a
-                href="https://www.uoguelph.ca/chemistry/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary hover:text-primary/80 transition-colors inline-flex items-center gap-1 mt-2"
-              >
-                Visit Department Website
-                <span>→</span>
-              </a>
-            </div>
-          </div>
-        </div>
+        <section className="border-t border-border pt-16" aria-labelledby="online">
+          <p className="eyebrow">Online</p>
+          <h2 id="online" className="mt-4 text-3xl">
+            Elsewhere on the web
+          </h2>
+          <ul className="mt-8 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
+            {profiles.map((p) => (
+              <li key={p.href} className="bg-card">
+                <a
+                  href={p.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex h-full items-start justify-between gap-4 p-6 transition-colors hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <span>
+                    <span className="block font-serif text-xl">{p.name}</span>
+                    <span className="mt-1 block font-mono text-xs text-muted-foreground">{p.handle}</span>
+                  </span>
+                  <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" aria-hidden="true" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
-    </div>
+    </>
   )
 }
