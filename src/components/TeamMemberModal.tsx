@@ -1,110 +1,89 @@
-import { X, User } from 'lucide-react'
-import { TeamMember } from '@/types'
+import { useEffect, useRef } from 'react'
+import { X } from 'lucide-react'
+import type { TeamMember } from '@/types'
+import { teamImage } from '@/lib/teamImages'
 
 interface TeamMemberModalProps {
   member: TeamMember | null
-  isOpen: boolean
   onClose: () => void
-  imageUrl?: string
 }
 
-export default function TeamMemberModal({ member, isOpen, onClose, imageUrl }: TeamMemberModalProps) {
-  if (!isOpen || !member) return null
+/** Profile dialog built on <dialog>, which provides focus trapping, Escape and inert background. */
+export default function TeamMemberModal({ member, onClose }: TeamMemberModalProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (member && !dialog.open) dialog.showModal()
+    if (!member && dialog.open) dialog.close()
+  }, [member])
+
+  const image = teamImage(member?.image)
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-      onClick={onClose}
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      onClick={(e) => e.target === ref.current && onClose()}
+      aria-labelledby="member-name"
+      className="m-auto w-[min(44rem,calc(100vw-2rem))] max-h-[min(90vh,52rem)] overflow-hidden rounded-lg border border-border bg-card p-0 text-foreground shadow-2xl backdrop:bg-ink/60 backdrop:backdrop-blur-sm open:animate-rise"
     >
-      <div
-        className="bg-card rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header with close button */}
-        <div className="sticky top-0 bg-card border-b border-border px-6 py-4 flex justify-between items-start">
-          <div className="flex-1">
-            <h2 className="text-2xl font-bold text-foreground">{member.name}</h2>
-            <p className="text-lg text-primary font-semibold">{member.role}</p>
-          </div>
-          <button
-            onClick={onClose}
-            className="ml-4 p-2 hover:bg-secondary rounded-full transition-colors"
-            aria-label="Close modal"
-          >
-            <X className="w-6 h-6 text-muted-foreground" />
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Image */}
-          <div className="flex justify-center">
-            <div className="w-48 h-48 rounded-full overflow-hidden bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-              {imageUrl ? (
-                <img
-                  src={imageUrl}
-                  alt={member.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="w-24 h-24 text-muted-foreground/60" />
+      {member && (
+        <div className="flex max-h-[inherit] flex-col sm:flex-row">
+          {image && (
+            <div className="relative h-56 shrink-0 bg-muted sm:h-auto sm:w-64">
+              <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            </div>
+          )}
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="flex items-start justify-between gap-4 border-b border-border px-7 pb-5 pt-7">
+              <div>
+                <p className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-primary">{member.role}</p>
+                <h2 id="member-name" className="mt-2 text-3xl leading-tight">
+                  {member.name}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="-mr-2 -mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Close"
+                autoFocus
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="space-y-6 overflow-y-auto px-7 py-6">
+              {member.research && (
+                <section>
+                  <h3 className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Research</h3>
+                  <p className="mt-2 font-serif text-lg leading-snug">{member.research}</p>
+                </section>
+              )}
+              {member.detailedBio && (
+                <section>
+                  <h3 className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">About</h3>
+                  <p className="mt-2 leading-relaxed text-muted-foreground">{member.detailedBio}</p>
+                </section>
+              )}
+              {member.education && member.education.length > 0 && (
+                <section>
+                  <h3 className="font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Education</h3>
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {member.education.map((edu) => (
+                      <li key={edu} className="flex gap-3">
+                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                        {edu}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               )}
             </div>
           </div>
-
-          {/* Detailed Bio */}
-          {member.detailedBio && (
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">About</h3>
-              <p className="text-muted-foreground leading-relaxed">{member.detailedBio}</p>
-            </div>
-          )}
-
-          {/* Research Focus */}
-          {member.research && (
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">Research Focus</h3>
-              <p className="text-muted-foreground leading-relaxed">{member.research}</p>
-            </div>
-          )}
-
-          {/* Education */}
-          {member.education && member.education.length > 0 && (
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">Education</h3>
-              <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                {member.education.map((edu, idx) => (
-                  <li key={idx}>{edu}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Timeline */}
-          {member.startYear && (
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">Timeline</h3>
-              <p className="text-muted-foreground">{member.startYear} - Present</p>
-            </div>
-          )}
-
-          {/* Degree (for alumni) */}
-          {member.degree && (
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">Degree</h3>
-              <p className="text-muted-foreground">{member.degree}</p>
-            </div>
-          )}
-
-          {/* Current Position (for alumni) */}
-          {member.currentPosition && (
-            <div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">Current Position</h3>
-              <p className="text-muted-foreground">{member.currentPosition}</p>
-            </div>
-          )}
         </div>
-      </div>
-    </div>
+      )}
+    </dialog>
   )
 }

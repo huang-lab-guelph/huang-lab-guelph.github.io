@@ -2,7 +2,7 @@
 // Pages: try the network first (so updates show up right away), fall back to the saved copy offline.
 // Icons and other files: use the saved copy.
 // Bump VERSION whenever any file listed in ASSETS changes.
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = `nmr-swap-${VERSION}`;
 const ASSETS = [
   "./",

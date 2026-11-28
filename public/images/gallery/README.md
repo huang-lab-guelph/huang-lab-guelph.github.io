@@ -9,6 +9,8 @@ This directory contains all gallery images organized by collection.
 Place your photos in the appropriate collection folders:
 
 - **group-photos/** - Lab team pictures from recent years
+- **escape-room-2026/** - Summer 2026 lab outing to Exitus Escape Room
+- **conferences-2026/** - Talks and posters at spring 2026 conferences
 - **souscc-53/** - Conference event hosted at University of Guelph
 - **moot-35/** - MOOT competition at McGill University
 - **celebrations/** - Lab achievements and milestones
@@ -49,7 +51,19 @@ Example:
 - **File size:** Keep under 500KB per image (compress if needed)
 - **Format:** JPG for photos, PNG for images with transparency
 
-### 5. Quick Start
+### 5. Thumbnails
+
+The gallery grid loads small thumbnails from a `thumbs/` folder next to the photos and only loads the full photo in the viewer. After adding photos, create the thumbnails (macOS):
+
+```bash
+cd public/images/gallery/<collection>
+mkdir -p thumbs
+for f in photo-*; do sips -Z 1000 -s format jpeg -s formatOptions 78 "$f" --out "thumbs/${f%.*}.jpg"; done
+```
+
+If a thumbnail is missing the full photo is shown instead, so nothing breaks, it is just slower.
+
+### 6. Quick Start
 
 1. Copy your photos to the appropriate folder
 2. Rename them to match the pattern: `photo-1.jpg`, `photo-2.jpg`, etc.

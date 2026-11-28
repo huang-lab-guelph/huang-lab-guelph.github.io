@@ -1,237 +1,158 @@
 import { useState } from 'react'
-import { User } from 'lucide-react'
-import { TeamMember } from '@/types'
-import teamData from '@/data/team.json'
+import { Link } from 'react-router-dom'
+import { ArrowRight, ArrowUpRight, Mail, User } from 'lucide-react'
+import PageHeader from '@/components/PageHeader'
+import SectionHeading from '@/components/SectionHeading'
 import TeamMemberModal from '@/components/TeamMemberModal'
+import { teamImage } from '@/lib/teamImages'
+import { LAB_EMAIL, profiles } from '@/lib/site'
+import type { TeamMember } from '@/types'
+import teamData from '@/data/team.json'
 
-// Import team images
-import ruiHuangImage from '@/assets/team/rui-huang.jpg'
-import meganImage from '@/assets/team/megan.jpeg'
-import loganImage from '@/assets/team/logan.png'
-import peterKimImage from '@/assets/team/peterkim.png'
-import paigeImage from '@/assets/team/paige.jpg'
-import maxWongImage from '@/assets/team/maxwong.jpg'
-import shayeImage from '@/assets/team/shaye.jpg'
-import mahreenImage from '@/assets/team/mahreenchowdhury.jpg'
-import nathanWongImage from '@/assets/team/nathanwong.jpg'
-import meganHumphreyImage from '@/assets/team/meganhumprey.jpg'
+const team = teamData as TeamMember[]
+const leader = team.find((m) => m.category === 'leader')
+const graduates = team.filter((m) => m.category === 'graduate')
+const undergrads = team.filter((m) => m.category === 'undergraduate')
+const alumni = team.filter((m) => m.category === 'alumni')
 
-// Map image filenames to imports
-const imageMap: Record<string, string> = {
-  'rui-huang.jpg': ruiHuangImage,
-  'megan.jpeg': meganImage,
-  'logan.png': loganImage,
-  'peterkim.png': peterKimImage,
-  'paige.jpg': paigeImage,
-  'maxwong.jpg': maxWongImage,
-  'shaye.jpg': shayeImage,
-  'mahreenchowdhury.jpg': mahreenImage,
-  'nathanwong.jpg': nathanWongImage,
-  'meganhumprey.jpg': meganHumphreyImage,
+function Portrait({ member, className = '' }: { member: TeamMember; className?: string }) {
+  const src = teamImage(member.image)
+  return (
+    <div className={`relative overflow-hidden bg-muted ${className}`}>
+      {src ? (
+        <img src={src} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+      ) : (
+        <User className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 text-muted-foreground/40" aria-hidden="true" />
+      )}
+    </div>
+  )
+}
+
+function MemberCard({ member, onOpen }: { member: TeamMember; onOpen: (m: TeamMember) => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => onOpen(member)}
+        className="group block w-full text-left focus-visible:outline-none"
+        aria-haspopup="dialog"
+      >
+        <Portrait member={member} className="aspect-[4/5] rounded-lg ring-offset-2 ring-offset-background group-focus-visible:ring-2 group-focus-visible:ring-ring" />
+        <p className="mt-4 font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-primary">
+          {member.role}
+          {member.startYear ? ` · since ${member.startYear}` : ''}
+        </p>
+        <h3 className="mt-1.5 text-2xl leading-tight decoration-primary/40 underline-offset-4 group-hover:underline">{member.name}</h3>
+        {member.research && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{member.research}</p>}
+      </button>
+    </li>
+  )
 }
 
 export default function Group() {
-  const team = teamData as TeamMember[]
-  const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [modalImageUrl, setModalImageUrl] = useState<string | undefined>(undefined)
-
-  const leader = team.filter(member => member.category === 'leader')
-  const graduates = team.filter(member => member.category === 'graduate')
-  const undergrads = team.filter(member => member.category === 'undergraduate')
-  const alumni = team.filter(member => member.category === 'alumni')
-
-  const handleMemberClick = (member: TeamMember) => {
-    if (member.detailedBio) {
-      setSelectedMember(member)
-      setModalImageUrl(member.image ? imageMap[member.image] : undefined)
-      setIsModalOpen(true)
-    }
-  }
+  const [selected, setSelected] = useState<TeamMember | null>(null)
 
   return (
     <>
-      <TeamMemberModal
-        member={selectedMember}
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        imageUrl={modalImageUrl}
+      <TeamMemberModal member={selected} onClose={() => setSelected(null)} />
+
+      <PageHeader
+        eyebrow="People"
+        title="The team"
+        intro="Chemists, biochemists and toxicologists at every stage, from fourth-year research projects to PhDs, working together on protein machines."
+        actions={
+          <Link to="/contact" className="btn btn-primary">
+            We are recruiting at all levels <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        }
       />
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
-        {/* Header */}
-        <div className="mb-12">
-          <h1 className="text-4xl font-bold text-foreground mb-4">Our Team</h1>
-          <p className="text-xl text-muted-foreground leading-relaxed">
-            Meet the talented researchers driving innovation in structural biology and NMR spectroscopy
-          </p>
-        </div>
+      <div className="page-container space-y-24 py-16 sm:py-20">
+        {leader && (
+          <section aria-labelledby="pi-heading" className="grid gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-4">
+              <Portrait member={leader} className="aspect-[4/5] rounded-lg" />
+            </div>
+            <div className="lg:col-span-8 lg:pl-6">
+              <p className="eyebrow">Principal investigator</p>
+              <h2 id="pi-heading" className="mt-4 text-4xl sm:text-5xl">
+                Dr. Rui Huang
+              </h2>
+              <p className="mt-3 text-lg text-muted-foreground">{leader.bio}</p>
 
-      {/* Group Leader */}
-      <section className="mb-16">
-        <h2 className="text-3xl font-bold text-foreground mb-8 pb-2 border-b-2 border-primary">
-          Group Leader
-        </h2>
-        <div className="grid grid-cols-1 gap-8">
-          {leader.map((member) => (
-            <div
-              key={member.id}
-              className="bg-card rounded-2xl shadow-lg border border-border overflow-hidden hover:shadow-xl transition-shadow duration-300 cursor-pointer"
-              onClick={() => handleMemberClick(member)}
-            >
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-8 p-8">
-                {/* Image */}
-                <div className="flex justify-center md:justify-start">
-                  <div className="w-48 h-48 rounded-full overflow-hidden bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                    {member.image && imageMap[member.image] ? (
-                      <img
-                        src={imageMap[member.image]}
-                        alt={member.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <User className="w-24 h-24 text-muted-foreground/60" />
-                    )}
-                  </div>
-                </div>
+              <h3 className="mt-10 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-muted-foreground">Training</h3>
+              <ol className="mt-4 divide-y divide-border border-y border-border">
+                {[...(leader.education ?? [])].reverse().map((step) => (
+                  <li key={step} className="py-3.5 text-[0.9375rem]">
+                    {step}
+                  </li>
+                ))}
+              </ol>
 
-                {/* Content */}
-                <div className="md:col-span-2 space-y-4">
-                  <div>
-                    <h3 className="text-2xl font-bold text-foreground">{member.name}</h3>
-                    <p className="text-lg text-primary font-semibold">{member.role}</p>
-                  </div>
+              <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <a href={`mailto:${LAB_EMAIL}`} className="btn btn-primary">
+                  <Mail className="h-4 w-4" aria-hidden="true" /> {LAB_EMAIL}
+                </a>
+                {profiles.slice(0, 3).map((p) => (
+                  <a key={p.href} href={p.href} target="_blank" rel="noopener noreferrer" className="link-arrow">
+                    {p.name} <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
-                  <p className="text-muted-foreground">{member.bio}</p>
+        <section aria-labelledby="grad-heading">
+          <SectionHeading id="grad-heading" eyebrow={`${graduates.length} members`} title="Graduate students" />
+          <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+            {graduates.map((m) => (
+              <MemberCard key={m.id} member={m} onOpen={setSelected} />
+            ))}
+          </ul>
+        </section>
 
-                  {member.education && member.education.length > 0 && (
-                    <div>
-                      <h4 className="font-semibold text-foreground mb-2">Education</h4>
-                      <ul className="list-disc list-inside space-y-1 text-muted-foreground">
-                        {member.education.map((edu, idx) => (
-                          <li key={idx}>{edu}</li>
-                        ))}
-                      </ul>
-                    </div>
+        {undergrads.length > 0 && (
+          <section aria-labelledby="ug-heading">
+            <SectionHeading
+              id="ug-heading"
+              eyebrow={`${undergrads.length} ${undergrads.length === 1 ? 'member' : 'members'}`}
+              title="Undergraduate researchers"
+            />
+            <ul className="grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {undergrads.map((m) => (
+                <MemberCard key={m.id} member={m} onOpen={setSelected} />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="alumni-heading">
+          <SectionHeading id="alumni-heading" eyebrow={`${alumni.length} alumni`} title="Where our trainees go next" />
+          <ul className="divide-y divide-border border-y border-border">
+            <li aria-hidden="true" className="hidden grid-cols-12 gap-6 py-3 font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground md:grid">
+              <span className="col-span-3">Name</span>
+              <span className="col-span-5">Training in the lab</span>
+              <span className="col-span-4">Now</span>
+            </li>
+            {alumni.map((m) => (
+              <li key={m.id} className="grid gap-1 py-4 md:grid-cols-12 md:gap-6">
+                <span className="font-serif text-lg md:col-span-3">{m.name}</span>
+                <span className="text-sm text-muted-foreground md:col-span-5 md:pt-1">{[m.degree, m.bio].filter(Boolean).join(', ')}</span>
+                <span className="text-sm md:col-span-4 md:pt-1">
+                  {m.currentPosition ? (
+                    <>
+                      <span className="sr-only">Now: </span>
+                      {m.currentPosition}
+                    </>
+                  ) : (
+                    <span className="hidden text-muted-foreground/60 md:inline">-</span>
                   )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Graduate Students */}
-      <section className="mb-16">
-        <h2 className="text-3xl font-bold text-foreground mb-8 pb-2 border-b-2 border-primary">
-          Graduate Students
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {graduates.map((member) => (
-            <div
-              key={member.id}
-              className="bg-card rounded-xl shadow-md border border-border overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer"
-              onClick={() => handleMemberClick(member)}
-            >
-              {/* Image */}
-              <div className="w-full h-64 bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                {member.image && imageMap[member.image] ? (
-                  <img
-                    src={imageMap[member.image]}
-                    alt={member.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="w-20 h-20 text-muted-foreground/60" />
-                )}
-              </div>
-
-              {/* Content */}
-              <div className="p-6 space-y-3">
-                <div>
-                  <h3 className="text-xl font-bold text-foreground">{member.name}</h3>
-                  <p className="text-sm text-primary font-semibold">{member.role}</p>
-                  {member.startYear && (
-                    <p className="text-xs text-muted-foreground">
-                      {member.startYear}-current
-                    </p>
-                  )}
-                </div>
-
-                <p className="text-sm text-muted-foreground">{member.bio}</p>
-
-                {member.research && (
-                  <div className="pt-2 border-t border-border">
-                    <h4 className="text-sm font-semibold text-foreground mb-1">Research Focus</h4>
-                    <p className="text-sm text-muted-foreground leading-relaxed">{member.research}</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Undergraduate Students */}
-      <section>
-        <h2 className="text-3xl font-bold text-foreground mb-8 pb-2 border-b-2 border-primary">
-          Undergraduate Students
-        </h2>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {undergrads.map((member) => (
-            <div
-              key={member.id}
-              className="bg-card rounded-xl shadow-md border border-border overflow-hidden hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer"
-              onClick={() => handleMemberClick(member)}
-            >
-              {/* Image */}
-              <div className="w-full h-48 bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                {member.image && imageMap[member.image] ? (
-                  <img
-                    src={imageMap[member.image]}
-                    alt={member.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="w-16 h-16 text-muted-foreground/60" />
-                )}
-              </div>
-
-              {/* Content */}
-              <div className="p-4 text-center">
-                <h3 className="text-lg font-bold text-foreground">{member.name}</h3>
-                <p className="text-xs text-primary font-semibold mt-1">{member.role}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Alumni */}
-      <section className="mt-16">
-        <h2 className="text-3xl font-bold text-foreground mb-8 pb-2 border-b-2 border-primary">
-          Alumni
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {alumni.map((member) => (
-            <div
-              key={member.id}
-              className="bg-card rounded-lg shadow-sm border border-border p-4 hover:shadow-md transition-shadow duration-200"
-            >
-              <h3 className="font-semibold text-foreground">{member.name}</h3>
-              {member.degree && (
-                <p className="text-sm text-muted-foreground mt-1">{member.degree}</p>
-              )}
-              {member.bio && (
-                <p className="text-xs text-muted-foreground mt-1">{member.bio}</p>
-              )}
-              {member.currentPosition && (
-                <p className="text-sm text-primary mt-2">{member.currentPosition}</p>
-              )}
-            </div>
-          ))}
-        </div>
-      </section>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </>
   )
