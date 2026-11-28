@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Mail } from 'lucide-react'
 import Spectrum from '@/components/Spectrum'
+import HeroFigure from '@/components/HeroFigure'
 import SectionHeading from '@/components/SectionHeading'
 import { formatNewsDate, galleryThumb } from '@/lib/format'
 import { LAB_EMAIL } from '@/lib/site'
@@ -9,7 +10,6 @@ import newsData from '@/data/news.json'
 import publicationsData from '@/data/publications.json'
 import teamData from '@/data/team.json'
 import galleryData from '@/data/gallery.json'
-import p97Structure from '@/assets/research/p97-5ftk-watermark.webp'
 import mitoFigure from '@/assets/research/mitochondrial-proteases.png'
 import p97Figure from '@/assets/research/p97.png'
 
@@ -86,31 +86,7 @@ function Hero() {
           </div>
         </div>
 
-        <figure className="relative mx-auto w-full max-w-md animate-rise [animation-delay:150ms] lg:col-span-5 lg:max-w-none">
-          <div className="relative aspect-square">
-            <div className="absolute inset-[8%] rounded-full border border-primary/15" aria-hidden="true" />
-            <div className="absolute inset-[22%] rounded-full border border-dashed border-accent/30" aria-hidden="true" />
-            <div
-              role="img"
-              aria-label="Ribbon model of the human p97 hexamer"
-              className="absolute inset-0 bg-primary/90"
-              style={{
-                WebkitMaskImage: `url(${p97Structure})`,
-                maskImage: `url(${p97Structure})`,
-                WebkitMaskSize: 'contain',
-                maskSize: 'contain',
-                WebkitMaskRepeat: 'no-repeat',
-                maskRepeat: 'no-repeat',
-                WebkitMaskPosition: 'center',
-                maskPosition: 'center',
-              }}
-            />
-          </div>
-          <figcaption className="mt-2 flex items-baseline justify-between gap-4 border-t border-border pt-3 font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">
-            <span>Fig. 1 · Human p97 hexamer</span>
-            <span>PDB 5FTK</span>
-          </figcaption>
-        </figure>
+        <HeroFigure />
       </div>
       <Spectrum animate className="pointer-events-none absolute inset-x-0 bottom-0 h-20 w-full text-primary/30" />
     </section>

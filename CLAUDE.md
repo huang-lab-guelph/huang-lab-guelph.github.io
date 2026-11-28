@@ -22,6 +22,7 @@ huang-lab-guelph.github.io/
 │   ├── components/
 │   │   ├── Header.tsx             # Sticky nav, theme toggle, Join CTA, mobile menu
 │   │   ├── Footer.tsx             # Ink footer
+│   │   ├── HeroFigure.tsx         # Homepage figure: p97 N-domain switch (masks in assets/hero/)
 │   │   ├── PageHeader.tsx         # Top of every interior page
 │   │   ├── SectionHeading.tsx     # Eyebrow + serif section title (+ optional action)
 │   │   ├── Spectrum.tsx           # Decorative NMR spectrum line
@@ -37,7 +38,7 @@ huang-lab-guelph.github.io/
 │   │   ├── teamImages.ts          # team photo lookup by filename
 │   │   └── utils.ts               # `cn()` (clsx + tailwind-merge), currently unused
 │   ├── types/index.ts             # Shared TypeScript interfaces
-│   ├── assets/                    # team/ and research/ images
+│   ├── assets/                    # team/, research/ and hero/ images
 │   ├── App.tsx                    # HashRouter + route table
 │   ├── main.tsx                   # React entry, imports index.css
 │   └── index.css                  # Tailwind directives, design tokens, components, utilities
