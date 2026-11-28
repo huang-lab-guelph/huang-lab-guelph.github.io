@@ -119,6 +119,7 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
@@ -204,6 +205,33 @@
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     animation: draw 2.4s cubic-bezier(0.45, 0, 0.2, 1) 0.2s forwards;
+  }
+
+  /* Two-state cross-fade for figures: state A, fade, state B, fade, loop. The 100% keyframe
+     equals 0%, so reduced motion (which runs one near-instant cycle) rests on state A. */
+  .animate-state-a {
+    animation: state-a 9s ease-in-out infinite;
+  }
+  .animate-state-b {
+    /* Resting value matters: when reduced motion ends the animation, layers fall back to it. */
+    opacity: 0;
+    animation: state-b 9s ease-in-out infinite;
+  }
+  @keyframes state-a {
+    0%, 38%, 100% {
+      opacity: 1;
+    }
+    50%, 88% {
+      opacity: 0;
+    }
+  }
+  @keyframes state-b {
+    0%, 38%, 100% {
+      opacity: 0;
+    }
+    50%, 88% {
+      opacity: 1;
+    }
   }
 
   @keyframes rise {
