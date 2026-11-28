@@ -1,4 +1,5 @@
 import { BookOpen, Clock, ExternalLink, Lock } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 const capabilities = [
   {
@@ -15,7 +16,7 @@ const capabilities = [
   {
     title: 'Shared tooling',
     description: 'Common resources and small utilities the lab keeps reaching for.',
-    status: 'Planned',
+    tool: { title: 'NMR Titration Planner', path: '/labbuddy/nmr-titration' },
   },
 ]
 
@@ -59,10 +60,16 @@ export default function LabBuddy() {
                   {capability.description}
                 </p>
               </div>
-              <span className="inline-flex flex-shrink-0 items-center gap-1.5 self-start rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
-                <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                {capability.status}
-              </span>
+              {capability.tool ? (
+                <Link to={capability.tool.path} className="shrink-0 self-start rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
+                  {capability.tool.title}
+                </Link>
+              ) : (
+                <span className="inline-flex flex-shrink-0 items-center gap-1.5 self-start rounded-full bg-secondary px-3 py-1 text-xs font-medium text-secondary-foreground">
+                  <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {capability.status}
+                </span>
+              )}
             </li>
           ))}
         </ul>

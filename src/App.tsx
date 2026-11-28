@@ -8,6 +8,7 @@ import Gallery from './pages/Gallery'
 import Contact from './pages/Contact'
 import Teaching from './pages/Teaching'
 import LabBuddy from './pages/LabBuddy'
+import NmrTitration from './pages/NmrTitration'
 
 function App() {
   return (
@@ -22,6 +23,7 @@ function App() {
           <Route path="/gallery" element={<Gallery />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/labbuddy" element={<LabBuddy />} />
+          <Route path="/labbuddy/nmr-titration" element={<NmrTitration />} />
         </Routes>
       </Layout>
     </Router>
