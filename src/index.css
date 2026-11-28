@@ -2,16 +2,6 @@
 @tailwind components;
 @tailwind utilities;
 
-@media print {
-  #root > div:has(.nmr-titration) > :is(header, footer) {
-    display: none;
-  }
-
-  .nmr-titration tr {
-    break-inside: avoid;
-  }
-}
-
 @layer base {
   :root {
     --background: 210 46% 97%;

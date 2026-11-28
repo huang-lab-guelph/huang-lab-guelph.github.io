@@ -1,0 +1,2983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Integrated from neev1512/nmr-titration at d8d76cd (v2.8). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>NMR Titration</title>
+<meta name="description" content="Plan NMR titrations with the simulation-guided swapping strategy: binding curves, swap volumes and a quick Kd estimate.">
+<meta name="theme-color" content="#eef3fb">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NMR Titration">
+<meta property="og:title" content="NMR Titration: simulation-guided “swapping” strategy">
+<meta property="og:description" content="Plan NMR titrations with the simulation-guided swapping strategy: binding curves, swap volumes and a quick Kd estimate. Runs in your browser.">
+<meta property="og:url" content="https://huang-lab-guelph.github.io/labbuddy/nmr-titration/">
+<meta property="og:image" content="https://huang-lab-guelph.github.io/labbuddy/nmr-titration/icons/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="NMR Titration app icon with a binding curve">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NMR Titration">
+<meta name="twitter:description" content="Plan NMR titrations with the simulation-guided swapping strategy: binding curves, swap volumes and a quick Kd estimate. Runs in your browser.">
+<meta name="twitter:image" content="https://huang-lab-guelph.github.io/labbuddy/nmr-titration/icons/og-image.jpg">
+<script>
+  // Light/dark theme: light by default, remembers the viewer's choice
+  try {
+    const t = localStorage.getItem("nmrTheme");
+    if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+  } catch (e) {}
+</script>
+<script>
+  // Startup splash: once per browser session, never for people who prefer reduced motion
+  try {
+    if (!sessionStorage.getItem("nmrSplash") && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      document.documentElement.classList.add("splash", "booting");
+      sessionStorage.setItem("nmrSplash", "1");
+    }
+  } catch (e) {}
+</script>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NMR Titration">
+<script>
+  // Web-app features (install + offline) only apply when served from the website, not when opened as a local file
+  if (location.protocol.startsWith("http")) {
+    [["manifest", "manifest.webmanifest"], ["apple-touch-icon", "icons/apple-touch-icon.png"], ["icon", "icons/favicon-32.png"]]
+      .forEach(([rel, href]) => { const l = document.createElement("link"); l.rel = rel; l.href = href; document.head.appendChild(l); });
+    if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+</script>
+<style>
+  :root {
+    --text: #1d2939;
+    --muted: #55637a;                      /* darkened for contrast on the glass panels */
+    --accent: #3b6fc4;
+    --accent-2: #6a8fe0;
+    --accent-soft: rgba(90, 135, 220, 0.14);
+    --glass: rgba(255, 255, 255, 0.58);
+    --glass-strong: rgba(255, 255, 255, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.85);
+    --line: rgba(120, 140, 170, 0.20);
+    --shadow: 0 10px 34px rgba(60, 80, 120, 0.10), 0 2px 8px rgba(60, 80, 120, 0.06);
+    --shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --error-soft: rgba(253, 226, 226, 0.85);
+    --error-text: #9b2c2c;
+    --radius: 18px;
+    --ease: cubic-bezier(.25, .9, .3, 1);
+    --spring: cubic-bezier(.3, 1.2, .5, 1);
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: linear-gradient(160deg, #f4f7fd 0%, #eef3fb 45%, #f5f1fb 100%);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  /* Soft drifting color blobs behind the glass */
+  .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; will-change: transform; }
+  .b1 { width: 520px; height: 520px; background: #bcd3ff; top: -140px; left: -120px; animation: drift1 26s ease-in-out infinite alternate; }
+  .b2 { width: 460px; height: 460px; background: #c9f0e0; bottom: -160px; right: -80px; animation: drift2 30s ease-in-out infinite alternate; }
+  .b3 { width: 400px; height: 400px; background: #e3d6fb; top: 30%; left: 55%; animation: drift3 34s ease-in-out infinite alternate; }
+  .b4 { width: 300px; height: 300px; background: #ffe0cf; top: 55%; left: 8%; opacity: .4; animation: drift2 38s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 { to { transform: translate(180px, 120px) scale(1.15); } }
+  @keyframes drift2 { to { transform: translate(-160px, -110px) scale(1.1); } }
+  @keyframes drift3 { to { transform: translate(-220px, 80px) scale(.9); } }
+
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow), var(--shine);
+  }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 16px 40px; }
+  header { padding: 20px 24px; border-radius: var(--radius); animation: rise 1s var(--ease) both; }
+  header h1 { font-size: 30px; line-height: 1.25; margin: 0; font-weight: 680; letter-spacing: -0.01em;
+    background: linear-gradient(90deg, #2f5fae, #6a5fc8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  /* Pill tab bar with a sliding glass indicator */
+  .tabs { position: relative; display: inline-flex; gap: 4px; margin: 18px 0 14px; padding: 5px; border-radius: 999px;
+    flex-wrap: wrap; max-width: 100%; animation: rise 1s .12s var(--ease) both; }
+  .tab-ind { position: absolute; top: 0; left: 0; border-radius: 999px; z-index: 0;
+    background: var(--glass-strong); border: 1px solid #fff;
+    box-shadow: 0 4px 14px rgba(59, 111, 196, 0.18), var(--shine);
+    transition: transform .8s var(--spring), width .8s var(--spring), height .5s var(--ease); }
+  .tab {
+    position: relative; z-index: 1; border: none; background: transparent; color: var(--muted);
+    padding: 9px 16px; border-radius: 999px; font: inherit; font-weight: 580; cursor: pointer;
+    transition: color .6s var(--ease);
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] { color: var(--accent); }
+  .tab:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  :where(button, a, summary, [tabindex="0"]):focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 8px; }
+  .tab .num {
+    display: inline-block; width: 20px; height: 20px; line-height: 20px; border-radius: 50%;
+    background: var(--accent-soft); color: var(--accent); font-size: 12px; text-align: center; margin-right: 6px;
+    transition: background .6s var(--ease), color .6s var(--ease), transform .7s var(--spring);
+  }
+  .tab[aria-selected="true"] .num { background: var(--accent); color: #fff; transform: scale(1.08); }
+
+  .panel { border-radius: var(--radius); padding: 24px; display: none; }
+  .panel.active { display: block; animation: panelIn .85s var(--ease) both; }
+  @keyframes panelIn { from { opacity: 0; transform: translateY(10px) scale(.992); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+  .panel h2 { font-size: 18px; margin: 0 0 4px; font-weight: 660; letter-spacing: -0.01em; }
+  .howto { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+
+  .layout { display: grid; grid-template-columns: 340px 1fr; gap: 26px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-weight: 580; font-size: 14px; margin-bottom: 5px; }
+  .field .hint { display: block; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .field input[type="text"] {
+    width: 100%; padding: 9px 12px; font: inherit; color: var(--text);
+    border: 1px solid rgba(255,255,255,.9); border-radius: 12px;
+    background: rgba(255, 255, 255, 0.7);
+    box-shadow: inset 0 1px 2px rgba(60, 80, 120, 0.08);
+    transition: box-shadow .5s var(--ease), border-color .5s var(--ease), background .5s var(--ease), transform .5s var(--ease);
+  }
+  .field input[type="text"]:hover { background: rgba(255,255,255,.85); }
+  .field input[type="text"]:focus {
+    outline: none; background: #fff; border-color: rgba(106, 143, 224, .7);
+    box-shadow: 0 0 0 4px rgba(106, 143, 224, .18), 0 6px 18px rgba(59, 111, 196, .10);
+  }
+  .field input.arrive { animation: arrive .6s var(--ease); }
+  @keyframes arrive { from { box-shadow: 0 0 0 7px rgba(106, 143, 224, .28); } }
+  .pulse { animation: pulse 1.3s var(--ease); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(106, 143, 224, .45); } 35% { box-shadow: 0 0 0 8px rgba(106, 143, 224, .18); } 100% { box-shadow: 0 0 0 14px rgba(106, 143, 224, 0); } }
+  kbd { font: inherit; font-size: .85em; font-weight: 600; padding: 1px 6px; border-radius: 6px; background: rgba(255,255,255,.75);
+    border: 1px solid var(--line); box-shadow: 0 1px 0 var(--line); }
+  :root[data-theme="dark"] kbd { background: rgba(44,52,78,.7); }
+  .field input.bad { border-color: #e2a0a0; background: #fff8f8; animation: shake .6s var(--ease); }
+  @keyframes shake { 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+
+  /* Segmented control with a sliding pill */
+  .seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+    border-radius: 14px; background: rgba(255,255,255,.45); border: 1px solid rgba(255,255,255,.85);
+    box-shadow: inset 0 1px 2px rgba(60,80,120,.06); }
+  .seg-ind { position: absolute; top: 0; left: 0; border-radius: 10px; background: #fff;
+    box-shadow: 0 3px 10px rgba(59,111,196,.16); transition: transform .75s var(--spring), width .75s var(--spring), height .75s var(--spring); }
+  .seg label {
+    position: relative; z-index: 1; display: block; margin: 0; padding: 7px 8px; text-align: center;
+    font-weight: 520; font-size: 13px; border-radius: 10px; cursor: pointer; color: var(--muted);
+    transition: color .5s var(--ease);
+  }
+  .seg label:hover { color: var(--text); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .seg input:checked + span { color: var(--accent); font-weight: 620; }
+  .seg label:has(input:focus-visible) { outline: 2px solid var(--accent-2); }
+
+  .extra { animation: rise .7s var(--ease) both; }
+
+  /* Example presets */
+  .presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 16px; }
+  .presets-label { font-size: 12.5px; font-weight: 600; color: var(--muted); margin-right: 2px; }
+  .preset { display: inline-flex; align-items: center; gap: 5px; font: inherit; font-size: 12.5px; font-weight: 580; cursor: pointer;
+    padding: 5px 11px 5px 8px; border-radius: 999px; color: var(--muted);
+    background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 2px 8px rgba(60,80,120,.07);
+    transition: color .45s var(--ease), background .45s var(--ease), transform .45s var(--spring), box-shadow .45s var(--ease); }
+  .preset svg { width: 16px; height: 16px; }
+  .preset:hover { color: var(--accent); transform: translateY(-1px); box-shadow: 0 5px 14px rgba(59,111,196,.14); }
+  .preset:active { transform: scale(.96); transition-duration: .15s; }
+  .preset.active { color: #fff; background: linear-gradient(180deg, #7fa3ee, #6a78d8); border-color: rgba(255,255,255,.6); }
+
+  /* Sliders */
+  .slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 22px; margin: 6px 0 0; background: transparent; cursor: pointer; --p: 50%; }
+  .slider:focus { outline: none; }
+  .slider::-webkit-slider-runnable-track { height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, #8fb2f2, #8f86e2) 0 / var(--p) 100% no-repeat, rgba(120, 140, 180, .18); }
+  .slider::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(120, 140, 180, .18); }
+  .slider::-moz-range-progress { height: 6px; border-radius: 999px; background: linear-gradient(90deg, #8fb2f2, #8f86e2); }
+  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%;
+    background: #fff; border: 1px solid rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(59, 111, 196, .35), inset 0 -2px 4px rgba(59,111,196,.12);
+    transition: transform .35s var(--spring), box-shadow .35s var(--ease); }
+  .slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #fff;
+    box-shadow: 0 2px 8px rgba(59, 111, 196, .35); }
+  .slider:hover::-webkit-slider-thumb, .slider:focus-visible::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 3px 12px rgba(59, 111, 196, .45), 0 0 0 5px rgba(106,143,224,.16); }
+  .slider:active::-webkit-slider-thumb { transform: scale(1.2); }
+
+  .explore { margin-top: 10px; padding: 10px 12px 8px; border-radius: 14px; background: rgba(255,255,255,.45);
+    border: 1px dashed rgba(120, 140, 180, .35); transition: background .5s var(--ease), border-color .5s var(--ease); }
+  .explore.active { background: rgba(255,255,255,.75); border-style: solid; border-color: rgba(255,255,255,.95); box-shadow: 0 4px 14px rgba(59,111,196,.10); }
+  .explore-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 580; }
+  .explore-val { font-size: 12.5px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .explore.active .explore-val { color: var(--text); font-weight: 650; }
+  .explore-actions { display: flex; gap: 6px; margin-top: 6px; animation: rise .5s var(--ease) both; }
+  .explore-actions[hidden] { display: none; }
+  button.btn.mini { padding: 5px 12px; font-size: 12.5px; }
+
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+  button.btn {
+    font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    padding: 9px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.9);
+    background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(232,240,252,.9));
+    color: var(--accent);
+    box-shadow: 0 4px 14px rgba(59,111,196,.14), var(--shine);
+    transition: transform .5s var(--spring), box-shadow .5s var(--ease), opacity .4s;
+  }
+  button.btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(59,111,196,.20), var(--shine); }
+  button.btn:active { transform: translateY(0) scale(.98); transition-duration: .2s; }
+  button.btn.plain { color: var(--muted); background: rgba(255,255,255,.6); box-shadow: 0 2px 8px rgba(60,80,120,.08), var(--shine); }
+  button.btn.plain:hover { color: var(--text); }
+  button.btn:disabled { opacity: .45; cursor: default; transform: none; }
+
+  .error {
+    display: none; background: var(--error-soft); color: var(--error-text);
+    border: 1px solid rgba(240, 190, 190, .9);
+    border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px;
+  }
+  .error.show { display: block; animation: rise .6s var(--ease) both; }
+
+  .fitcard { margin-bottom: 14px; padding: 16px 18px; border-radius: 20px; background: rgba(255,255,255,.7);
+    border: 1px solid rgba(255,255,255,.95); box-shadow: 0 4px 16px rgba(60,80,120,.08); animation: rise .5s var(--ease) both; }
+  .fitcard[hidden] { display: none; }
+  :root[data-theme="dark"] .fitcard { background: rgba(26,32,50,.6); border-color: rgba(255,255,255,.08); }
+  .fit-head { font-size: 12.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .fit-kd { font-size: 24px; font-weight: 700; letter-spacing: -.01em; margin-top: 2px;
+    background: linear-gradient(90deg, #2f5fae, #6a5fc8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  :root[data-theme="dark"] .fit-kd { background-image: linear-gradient(90deg, #a3c0fa, #bda9f5); }
+  .fit-range { font-size: 13px; color: var(--muted); }
+  .fit-rows { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 8px; font-size: 13px; }
+  .fit-rows div { display: flex; gap: 8px; align-items: baseline; }
+  .fit-rows span { color: var(--muted); }
+  .resbox { margin-bottom: 14px; padding: 12px 16px; border-radius: 20px; background: rgba(255,255,255,.55);
+    border: 1px solid rgba(255,255,255,.9); }
+  .resbox summary { cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--accent); }
+  .resbox .hint { margin: 8px 0 6px; }
+  .resbox textarea { width: 100%; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text);
+    padding: 10px 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,.9); background: rgba(255,255,255,.75); resize: vertical; }
+  .resbox textarea:focus { outline: none; border-color: rgba(106,143,224,.7); box-shadow: 0 0 0 4px rgba(106,143,224,.16); }
+  :root[data-theme="dark"] .resbox { background: rgba(26,32,50,.5); border-color: rgba(255,255,255,.08); }
+  :root[data-theme="dark"] .resbox textarea { background: rgba(12,16,28,.55); border-color: rgba(255,255,255,.09); }
+  .restable td, .restable th { font-size: 13px; }
+  .peak-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; font-size: 13px; }
+  .peak-row input { width: 80px; padding: 7px 10px; font: inherit; border-radius: 12px; border: 1px solid rgba(255,255,255,.9);
+    background: rgba(255,255,255,.75); color: var(--text); }
+  :root[data-theme="dark"] .peak-row input { background: rgba(12,16,28,.55); border-color: rgba(255,255,255,.09); }
+  .chip.hot { background: linear-gradient(180deg, #7fa3ee, #6a78d8); color: #fff; border-color: rgba(255,255,255,.5); }
+  .chip.warm { background: rgba(147, 179, 246, .22); color: var(--accent); }
+  .resbox code, .help code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .92em; font-weight: 600;
+    padding: 2px 7px; border-radius: 7px; white-space: nowrap;
+    background: rgba(99, 136, 220, .16); color: #2f5fae; border: 1px solid rgba(99, 136, 220, .3); }
+  :root[data-theme="dark"] .resbox code, :root[data-theme="dark"] .help code {
+    background: rgba(147, 179, 246, .22); color: #d7e5ff; border-color: rgba(147, 179, 246, .4); }
+  .restable tr.odd td { background: rgba(255, 214, 160, .35); }
+  .restable .flag { color: #8a5a12; font-weight: 600; font-size: 12px; }
+  :root[data-theme="dark"] .restable tr.odd td { background: rgba(140, 95, 20, .3); }
+  :root[data-theme="dark"] .restable .flag { color: #ffd79a; }
+
+  .fit-note { margin-top: 8px; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+  /* The advice boxes above and below the plots */
+  .note { position: relative; margin: 0 0 14px; padding: 12px 16px 12px 42px; border-radius: 20px;
+    font-size: 13.5px; line-height: 1.5; color: var(--text);
+    background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(14px) saturate(160%); backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .95); box-shadow: 0 4px 16px rgba(60, 80, 120, .08), var(--shine);
+    animation: rise .5s var(--ease) both; }
+  .note[hidden] { display: none; }
+  .note::before { content: ""; position: absolute; left: 16px; top: 15px; width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #8fe0bb, #35a37a); box-shadow: 0 1px 4px rgba(53, 163, 122, .4); }
+  .note.warn::before { background: radial-gradient(circle at 35% 35%, #ffd79a, #e0943a); box-shadow: 0 1px 4px rgba(224, 148, 58, .4); }
+  .note b { font-weight: 650; }
+  :root[data-theme="dark"] .note { background: rgba(26, 32, 50, .6); border-color: rgba(255, 255, 255, .08);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .3), var(--shine); }
+
+  /* Softer, squircle-like corners where the browser supports them */
+  @supports (corner-shape: squircle) {
+    .note, .fitcard, .resbox, .plotbox, .tablewrap, .panel, header, .diagram { corner-shape: squircle; }
+  }
+
+  .plotbox { border-radius: 20px; background: rgba(255,255,255,.92); padding: 10px;
+    border: 1px solid #fff; box-shadow: 0 6px 22px rgba(60,80,120,.08); }
+  .plotbox svg { display: block; width: 100%; height: auto; }
+  .out-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+  /* Plot draw-in animation (only when a tab opens or inputs reset; not while typing) */
+  svg.draw .ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawLine 1.8s var(--ease) forwards; }
+  svg.draw .mk { opacity: 0; animation: pop .7s var(--spring) forwards; animation-delay: .9s; transform-box: fill-box; transform-origin: center; }
+  svg.draw .lg { opacity: 0; animation: fadeIn .8s var(--ease) forwards; }
+  @keyframes drawLine { to { stroke-dashoffset: 0; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: scale(1); } }
+  @keyframes fadeIn { to { opacity: 1; } }
+
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child td { border-bottom: none; }
+  th { background: rgba(236, 242, 252, .8); font-weight: 620; color: var(--muted); font-size: 13px; }
+  th:first-child, td:first-child, th:last-child, td:last-child { text-align: left; }
+  tbody tr { transition: background .4s var(--ease); }
+  tbody tr:hover { background: rgba(106, 143, 224, .08); }
+  .tablewrap { overflow-x: auto; border-radius: 20px; background: rgba(255,255,255,.85); border: 1px solid #fff; box-shadow: 0 6px 22px rgba(60,80,120,.08); }
+  .anim-rows tbody tr { opacity: 0; animation: rise .75s var(--ease) forwards; }
+  td.chg { animation: cellGlow 1.4s var(--ease); border-radius: 6px; }
+  @keyframes cellGlow { 0% { background: rgba(106, 143, 224, .30); color: var(--accent); } 100% { background: transparent; } }
+  tr.newrow { animation: rise .6s var(--ease) both; }
+  .chip.pop { animation: pop .55s var(--spring) both; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip { background: rgba(255,255,255,.8); border: 1px solid #fff; color: var(--accent); border-radius: 999px;
+    padding: 3px 11px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(59,111,196,.10); }
+  .anim-chips .chip { opacity: 0; animation: pop .6s var(--spring) forwards; }
+  h3 { font-size: 14.5px; margin: 22px 0 8px; font-weight: 650; }
+  .diagram { margin-top: 20px; border-radius: 16px; padding: 12px; background: rgba(255,255,255,.5); border: 1px solid rgba(255,255,255,.9); }
+  .diagram svg { display: block; width: 100%; max-width: 380px; height: auto; margin: 0 auto; }
+  .flow { stroke-dasharray: 6 5; animation: flow 2.6s linear infinite; }
+  .viz-title { font-size: 13px; font-weight: 650; color: var(--muted); margin: 2px 4px 2px; }
+  .viz-caption { margin: 4px 4px 8px; font-size: 13px; color: var(--text); min-height: 3em; }
+  .viz-caption sub { font-size: 70%; }
+  .viz-controls { display: flex; align-items: center; gap: 8px; padding: 0 2px 2px; flex-wrap: wrap; }
+  .vbtn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255,255,255,.95); display: grid; place-items: center;
+    background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(232,240,252,.95)); color: var(--accent); cursor: pointer;
+    box-shadow: 0 3px 10px rgba(59,111,196,.16), var(--shine); transition: transform .45s var(--spring), box-shadow .45s var(--ease), opacity .3s; padding: 0; }
+  .vbtn svg { width: 18px; height: 18px; }
+  .vbtn:hover { transform: translateY(-1px) scale(1.06); }
+  .vbtn:active { transform: scale(.94); transition-duration: .15s; }
+  .vbtn:disabled { opacity: .4; cursor: default; transform: none; }
+  .vbtn.play { width: 40px; height: 40px; background: linear-gradient(180deg, #7fa3ee, #6a78d8); color: #fff; border-color: rgba(255,255,255,.6); }
+  .vbtn .i-pause { display: none; }
+  .playing .vbtn .i-pause { display: inline; }
+  .playing .vbtn .i-play { display: none; }
+  .viz-dots { display: flex; gap: 5px; flex-wrap: wrap; margin-left: 4px; }
+  .vdot { width: 9px; height: 9px; padding: 0; border-radius: 50%; border: none; cursor: pointer; background: rgba(120,140,180,.28);
+    transition: background .5s var(--ease), transform .5s var(--spring), width .5s var(--spring); }
+  .vdot.done { background: rgba(106,143,224,.55); }
+  .vdot.on { background: var(--accent); width: 20px; border-radius: 999px; }
+  #swap-viz.disabled svg { opacity: .4; }
+  #swap-table tbody tr[data-step] { cursor: pointer; }
+  #swap-table tbody tr.cur td { background: rgba(106, 143, 224, .14); }
+  #swap-table tbody tr.cur td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  .chip { transition: background .5s var(--ease), color .5s var(--ease), transform .5s var(--spring); }
+  .chip.cur { background: var(--accent); color: #fff; transform: translateY(-2px); }
+  @keyframes flow { to { stroke-dashoffset: -22; } }
+
+  .help { max-width: 780px; }
+  .help ol, .help ul { margin: 0 0 6px; padding-left: 22px; }
+  .help li { margin-bottom: 8px; }
+
+  .panel.active .help > * { animation: rise .8s var(--ease) both; }
+  .panel.active .help > *:nth-child(2) { animation-delay: .07s; }
+  .panel.active .help > *:nth-child(3) { animation-delay: .14s; }
+  .panel.active .help > *:nth-child(4) { animation-delay: .21s; }
+  .panel.active .help > *:nth-child(n+5) { animation-delay: .28s; }
+
+  footer { margin-top: 20px; padding: 0 6px; color: var(--muted); font-size: 12.5px; }
+  footer a { color: var(--accent); }
+
+  /* Export menu */
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; position: relative; z-index: 5; }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .brand-icon { width: 46px; height: 46px; flex: none; border-radius: 13px; filter: drop-shadow(0 4px 12px rgba(80, 100, 190, .28)); }
+  .header-actions { display: flex; gap: 8px; align-items: center; }
+  .header-actions .btn { padding: 10px 18px; font-size: 14px; }
+  .export { position: relative; }
+  .export .btn { padding: 10px 18px; font-size: 14px; }
+  .export .caret { display: inline-block; margin-left: 6px; transition: transform .5s var(--ease); }
+  .export .btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
+  .menu { position: absolute; right: 0; top: calc(100% + 10px); width: 300px; padding: 6px; border-radius: 16px;
+    background: rgba(255,255,255,.97); transform-origin: top right; animation: menuIn .45s var(--ease) both; }
+  .menu[hidden] { display: none; }
+  @keyframes menuIn { from { opacity: 0; transform: translateY(-6px) scale(.96); } to { opacity: 1; transform: none; } }
+  .menu button { display: block; width: 100%; text-align: left; border: none; background: transparent; font: inherit;
+    padding: 10px 12px; border-radius: 11px; cursor: pointer; color: var(--text); transition: background .4s var(--ease); }
+  .menu button:hover, .menu button:focus-visible { background: var(--accent-soft); outline: none; }
+  .menu b { display: block; font-weight: 620; color: var(--accent); }
+  .menu span { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+
+  .update-bar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px;
+    max-width: min(94vw, 620px); padding: 10px 12px 10px 18px; border-radius: 999px; font-size: 14px;
+    background: rgba(255,255,255,.95); animation: toastIn .6s var(--ease) both; }
+  :root[data-theme="dark"] .update-bar { background: rgba(26,32,50,.96); }
+  .update-bar .btn { padding: 7px 14px; font-size: 13px; }
+  .ver { opacity: .7; }
+  @media (max-width: 640px) { .update-bar { border-radius: 18px; flex-wrap: wrap; justify-content: center; text-align: center; } }
+
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 20; max-width: min(92vw, 560px);
+    padding: 11px 18px; border-radius: 999px; font-size: 14px; color: var(--text);
+    background: rgba(255,255,255,.9); animation: toastIn .6s var(--ease) both; }
+  .toast[hidden] { display: none; }
+  .toast.out { animation: toastOut .6s var(--ease) both; }
+  @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes toastOut { to { opacity: 0; transform: translate(-50%, 14px); } }
+
+  /* Printable report (only shown when printing / saving as PDF) */
+  #report { display: none; }
+  @media print {
+    @page { margin: 14mm; }
+    body { background: #fff !important; }
+    body > *:not(#report) { display: none !important; }
+    #report { display: block; color: #111; font-size: 11pt; line-height: 1.4; }
+    #report h1 { font-size: 18pt; margin: 0 0 2pt; }
+    #report .meta { color: #555; margin: 0 0 12pt; font-size: 10pt; }
+    #report section { margin-bottom: 14pt; }
+    #report section + section { break-before: page; }
+    #report h2 { font-size: 13.5pt; margin: 0 0 6pt; border-bottom: 1px solid #ccc; padding-bottom: 3pt; }
+    #report h4 { font-size: 11pt; margin: 10pt 0 4pt; }
+    #report table { border-collapse: collapse; width: 100%; font-size: 10pt; margin-bottom: 6pt; break-inside: avoid; }
+    #report th, #report td { border: 1px solid #ccc; padding: 3pt 6pt; text-align: left; }
+    #report th { background: #f1f4f9; }
+    #report svg { display: block; width: 100%; max-height: 120mm; break-inside: avoid; }
+    #report .skip { color: #9b2c2c; }
+    #report .cite { margin-top: 16pt; font-size: 9pt; color: #555; }
+    #report td.tick { font-size: 15pt; width: 18pt; text-align: center; }
+    #report td.blank { min-width: 90pt; }
+  }
+
+  /* Startup splash */
+  #splash { display: none; }
+  html.splash #splash {
+    display: flex; position: fixed; inset: 0; z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    background: linear-gradient(160deg, #f4f7fd 0%, #eef3fb 45%, #f5f1fb 100%); cursor: pointer;
+  }
+  html.booting header, html.booting .tabs, html.booting .panel.active { animation-play-state: paused; }
+  .splash-icon { width: 132px; height: 132px; filter: drop-shadow(0 18px 40px rgba(80, 100, 190, .28));
+    animation: splashIcon .6s var(--spring) both; }
+  .splash-icon .sp-curve { stroke-dasharray: 1; stroke-dashoffset: 1; animation: drawLine .75s .18s cubic-bezier(.45, 0, .25, 1) forwards; }
+  .splash-icon .sp-dot { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pop .4s var(--spring) forwards; }
+  .splash-name { font-size: 26px; font-weight: 680; letter-spacing: -0.01em;
+    background: linear-gradient(90deg, #2f5fae, #6a5fc8); -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: rise .6s .35s var(--ease) both; }
+  #splash.leave { animation: splashOut .55s var(--ease) forwards; pointer-events: none; }
+  @keyframes splashIcon { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+  @keyframes splashOut { to { opacity: 0; transform: scale(1.04); filter: blur(6px); } }
+
+  /* Legend highlight */
+  .plotbox svg [data-i] { transition: opacity .45s var(--ease), stroke-width .45s var(--ease); }
+  .plotbox svg.focus [data-i] { opacity: .14; }
+  .plotbox svg.focus [data-i].on { opacity: 1; }
+  .plotbox svg.focus path[data-i].on { stroke-width: 3.6; }
+  .plotbox svg .lg { cursor: pointer; }
+  .plotbox svg { cursor: crosshair; }
+
+  .zoom-tools { position: absolute; z-index: 4; top: 12px; right: 12px; display: flex; align-items: center; gap: 6px; }
+  .zbtn, .zoom-reset { font: inherit; cursor: pointer; color: var(--accent); background: rgba(255,255,255,.92);
+    border: 1px solid rgba(255,255,255,.95); box-shadow: 0 3px 10px rgba(59,111,196,.16);
+    transition: transform .35s var(--spring), box-shadow .35s var(--ease), background .35s var(--ease); }
+  .zbtn { width: 30px; height: 30px; border-radius: 50%; font-size: 19px; font-weight: 600; line-height: 1; display: grid; place-items: center; padding: 0 0 2px; }
+  .zoom-reset { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px; animation: rise .4s var(--ease) both; }
+  .zoom-reset[hidden] { display: none; }
+  .zbtn:hover, .zoom-reset:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(59,111,196,.22); }
+  .zbtn:active, .zoom-reset:active { transform: scale(.94); transition-duration: .12s; }
+  .zbtn:focus-visible, .zoom-reset:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+  :root[data-theme="dark"] .zbtn, :root[data-theme="dark"] .zoom-reset { background: rgba(26,32,50,.92); border-color: rgba(255,255,255,.1); }
+  .plotbox svg:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; border-radius: 10px; }
+  .plotbox svg .lg.on .hit { fill: rgba(106, 143, 224, .10); }
+
+  /* Plot hover tooltip */
+  .plotbox { position: relative; }
+  .plotbox svg { touch-action: pan-y; }
+  .xhair { position: absolute; top: 0; left: 0; width: 1.5px; margin-left: -0.75px; background: rgba(59, 111, 196, .45); border-radius: 1px;
+    pointer-events: none; display: none; will-change: transform; }
+  .hdot { position: absolute; top: 0; left: 0; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 1px 5px rgba(30, 40, 80, .3); pointer-events: none; display: none; will-change: transform; }
+  .tip { position: absolute; top: 0; left: 0; z-index: 3; pointer-events: none; display: none; min-width: 170px; padding: 9px 11px; border-radius: 12px;
+    transition: transform .25s var(--ease); will-change: transform;
+    font-size: 12.5px; line-height: 1.45; color: var(--text); font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid #fff; box-shadow: 0 8px 26px rgba(40, 60, 110, .16); }
+  .tip .th { font-weight: 640; }
+  .tip .ts { color: var(--muted); font-size: 11.5px; margin-bottom: 5px; }
+  .tip .tag { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; }
+  .tip .row { display: flex; align-items: center; gap: 8px; }
+  .tip .row .v { margin-left: auto; font-weight: 600; padding-left: 12px; }
+  .tip .sw { width: 12px; height: 3px; border-radius: 2px; flex: none; }
+  .tip .sw.pt { width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #111; }
+  .tip .row.dim { opacity: .35; }
+  .tip .sw.dash { background: repeating-linear-gradient(90deg, #1f2a37 0 4px, transparent 4px 7px) !important; }
+  .tip .row.data { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+  .tip .row.data[hidden] { display: none; }
+  .tip .at { color: var(--muted); font-size: 11px; }
+
+  /* Phones */
+  @media (max-width: 640px) {
+    .wrap { padding: 16px 12px 32px; }
+    header { padding: 16px 18px; }
+    header h1 { font-size: 22px; }
+    .brand-icon { width: 36px; height: 36px; }
+    .brand { gap: 10px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: 22px; margin: 12px 0 12px; }
+    .tab { padding: 9px 6px; font-size: 13.5px; text-align: center; white-space: nowrap; }
+    .tab .tl { display: none; }
+    .panel { padding: 18px 14px; }
+    .panel h2 { font-size: 16.5px; }
+    .field input[type="text"] { font-size: 16px; }   /* 16px stops iPhone from zooming in on focus */
+    .out-actions .btn { flex: 1 1 auto; }
+    .menu { left: 0; right: auto; width: min(300px, calc(100vw - 48px)); transform-origin: top left; }
+    .plotbox { padding: 6px; }
+    th, td { padding: 7px 7px; }
+    .tip { min-width: 150px; font-size: 12px; }
+  }
+
+  /* Theme toggle button */
+  .theme-btn { width: 42px; height: 42px; padding: 0 !important; display: grid; place-items: center; }
+  .theme-btn svg { width: 20px; height: 20px; overflow: visible; }
+  .theme-btn .i-sun, .theme-btn .i-moon { transform-box: fill-box; transform-origin: center;
+    transition: transform .7s var(--spring), opacity .45s var(--ease); }
+  .theme-btn .i-sun { opacity: 0; transform: rotate(-90deg) scale(.4); }
+  .theme-btn .i-moon { opacity: 1; transform: none; }
+  :root[data-theme="dark"] .theme-btn .i-sun { opacity: 1; transform: none; }
+  :root[data-theme="dark"] .theme-btn .i-moon { opacity: 0; transform: rotate(90deg) scale(.4); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  :root.theme-anim *, :root.theme-anim *::before, :root.theme-anim *::after {
+    transition: background-color .7s var(--ease), color .7s var(--ease), border-color .7s var(--ease), fill .7s var(--ease), stroke .7s var(--ease) !important; }
+
+  /* ================= Dark theme ================= */
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --text: #e6ebf5;
+    --muted: #a7b4ca;                      /* lightened for contrast in dark mode */
+    --accent: #93b3f6;
+    --accent-2: #a9bdf8;
+    --accent-soft: rgba(147, 179, 246, 0.16);
+    --glass: rgba(26, 32, 50, 0.58);
+    --glass-strong: rgba(58, 68, 100, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --line: rgba(160, 180, 220, 0.14);
+    --shadow: 0 10px 34px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.25);
+    --shine: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --error-soft: rgba(140, 44, 56, 0.32);
+    --error-text: #ffb8b8;
+  }
+  :root[data-theme="dark"] body { background: linear-gradient(160deg, #0e1320 0%, #111a2b 45%, #16132a 100%); }
+  :root[data-theme="dark"] .blob { opacity: .5; }
+  :root[data-theme="dark"] .b1 { background: #26407e; }
+  :root[data-theme="dark"] .b2 { background: #1d4a44; }
+  :root[data-theme="dark"] .b3 { background: #3a2c66; }
+  :root[data-theme="dark"] .b4 { background: #4a3226; opacity: .35; }
+  :root[data-theme="dark"] header h1, :root[data-theme="dark"] .splash-name { background-image: linear-gradient(90deg, #a3c0fa, #bda9f5); }
+  :root[data-theme="dark"] html.splash #splash, :root[data-theme="dark"].splash #splash { background: linear-gradient(160deg, #0e1320 0%, #111a2b 45%, #16132a 100%); }
+  :root[data-theme="dark"] .tab-ind { border-color: rgba(255,255,255,.1); box-shadow: 0 4px 14px rgba(0,0,0,.3), var(--shine); }
+  :root[data-theme="dark"] .tab[aria-selected="true"] .num { color: #0f1422; }
+  :root[data-theme="dark"] .field input[type="text"] { background: rgba(12, 16, 28, .55); border-color: rgba(255,255,255,.09); box-shadow: inset 0 1px 2px rgba(0,0,0,.3); }
+  :root[data-theme="dark"] .field input[type="text"]:hover { background: rgba(12, 16, 28, .7); }
+  :root[data-theme="dark"] .field input[type="text"]:focus { background: #131a2b; border-color: rgba(147,179,246,.6); box-shadow: 0 0 0 4px rgba(147,179,246,.16); }
+  :root[data-theme="dark"] .field input.bad { background: rgba(140, 44, 56, .22); border-color: #b86470; }
+  :root[data-theme="dark"] .seg { background: rgba(12,16,28,.4); border-color: rgba(255,255,255,.07); }
+  :root[data-theme="dark"] .seg-ind { background: #2c3654; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  :root[data-theme="dark"] button.btn { background: linear-gradient(180deg, rgba(62,72,104,.92), rgba(44,52,78,.92)); border-color: rgba(255,255,255,.09); box-shadow: 0 4px 14px rgba(0,0,0,.3), var(--shine); }
+  :root[data-theme="dark"] button.btn.plain { background: rgba(44,52,78,.6); }
+  :root[data-theme="dark"] .error { border-color: rgba(220, 120, 130, .35); }
+  :root[data-theme="dark"] .plotbox { background: rgba(14, 19, 32, .88); border-color: rgba(255,255,255,.07); box-shadow: 0 6px 22px rgba(0,0,0,.3); }
+  :root[data-theme="dark"] .plotbox svg .p-bg { fill: #121829; }
+  :root[data-theme="dark"] .plotbox svg .p-grid { stroke: #222b40; }
+  :root[data-theme="dark"] .plotbox svg .p-ax { stroke: #7f8ba3; }
+  :root[data-theme="dark"] .plotbox svg .p-tick { fill: #9eabc2; }
+  :root[data-theme="dark"] .plotbox svg .p-txt { fill: #e6ebf5; }
+  :root[data-theme="dark"] .plotbox svg .p-dot { fill: #121829; stroke: #e6ebf5; }
+  :root[data-theme="dark"] .plotbox svg .p-hollow { fill: #121829; }
+  :root[data-theme="dark"] .plotbox svg .p-exp { stroke: #e6ebf5; }
+  :root[data-theme="dark"] .hdot { border-color: #121829; }
+  :root[data-theme="dark"] .tip, :root[data-theme="dark"] .toast, :root[data-theme="dark"] .menu { background: rgba(26, 32, 50, .95); border-color: rgba(255,255,255,.09); }
+  :root[data-theme="dark"] .tip { box-shadow: 0 8px 26px rgba(0,0,0,.45); }
+  :root[data-theme="dark"] .tip .sw.pt { background: #121829; border-color: #e6ebf5; }
+  :root[data-theme="dark"] .tip .sw.dash { background: repeating-linear-gradient(90deg, #e6ebf5 0 4px, transparent 4px 7px) !important; }
+  :root[data-theme="dark"] .tablewrap { background: rgba(14, 19, 32, .6); border-color: rgba(255,255,255,.07); }
+  :root[data-theme="dark"] th { background: rgba(58, 70, 102, .45); }
+  :root[data-theme="dark"] .chip { background: rgba(44, 54, 84, .8); border-color: rgba(255,255,255,.06); }
+  :root[data-theme="dark"] .chip.cur { background: var(--accent); color: #0f1422; }
+  :root[data-theme="dark"] .diagram { background: rgba(14, 19, 32, .45); border-color: rgba(255,255,255,.07); }
+  :root[data-theme="dark"] .viz-g { fill: #e6ebf5; }
+  :root[data-theme="dark"] .viz-g .t-bg { fill: #161d2f; }
+  :root[data-theme="dark"] .viz-g .t-mut { fill: #9eabc2; }
+  :root[data-theme="dark"] .viz-g .t-acc { fill: #93b3f6; }
+  :root[data-theme="dark"] .vbtn { background: linear-gradient(180deg, rgba(62,72,104,.95), rgba(44,52,78,.95)); border-color: rgba(255,255,255,.09); }
+  :root[data-theme="dark"] .vbtn.play { background: linear-gradient(180deg, #7fa3ee, #6a78d8); color: #fff; }
+  :root[data-theme="dark"] .vdot { background: rgba(160,180,220,.22); }
+  :root[data-theme="dark"] .preset { background: rgba(44,52,78,.6); border-color: rgba(255,255,255,.07); box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  :root[data-theme="dark"] .explore { background: rgba(14,19,32,.35); border-color: rgba(160,180,220,.22); }
+  :root[data-theme="dark"] .explore.active { background: rgba(26,32,50,.7); border-color: rgba(255,255,255,.1); }
+  :root[data-theme="dark"] .slider::-webkit-slider-runnable-track { background: linear-gradient(90deg, #7fa3ee, #8f86e2) 0 / var(--p) 100% no-repeat, rgba(160,180,220,.18); }
+  :root[data-theme="dark"] .slider::-moz-range-track { background: rgba(160,180,220,.18); }
+  :root[data-theme="dark"] .slider::-webkit-slider-thumb { background: #dfe7f7; border-color: #dfe7f7; }
+
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    .blob { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <svg class="splash-icon" viewBox="0 0 512 512">
+    <defs>
+      <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fb2f2"/><stop offset=".55" stop-color="#7d8fe6"/><stop offset="1" stop-color="#a48ae0"/></linearGradient>
+      <clipPath id="sp-clip"><rect width="512" height="512" rx="114"/></clipPath>
+    </defs>
+    <g clip-path="url(#sp-clip)">
+      <rect width="512" height="512" fill="url(#sp-bg)"/>
+      <circle cx="110" cy="90" r="150" fill="#c9f0e0" opacity=".35"/>
+      <circle cx="430" cy="440" r="170" fill="#e3d6fb" opacity=".35"/>
+      <rect x="96" y="96" width="320" height="320" rx="64" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-opacity=".8" stroke-width="4"/>
+      <path d="M136 372 L376 372 M136 372 L136 140" stroke="#fff" stroke-opacity=".7" stroke-width="10" stroke-linecap="round" fill="none"/>
+      <path class="sp-curve" pathLength="1" d="M140 368 C170 250 205 205 250 186 C295 168 335 164 372 162" stroke="#fff" stroke-width="16" stroke-linecap="round" fill="none"/>
+      <g fill="#fff" stroke="#6a78d8" stroke-width="7">
+        <circle class="sp-dot" style="animation-delay:.42s" cx="166" cy="290" r="15"/>
+        <circle class="sp-dot" style="animation-delay:.54s" cx="222" cy="206" r="15"/>
+        <circle class="sp-dot" style="animation-delay:.66s" cx="300" cy="172" r="15"/>
+        <circle class="sp-dot" style="animation-delay:.78s" cx="366" cy="163" r="15"/>
+      </g>
+    </g>
+  </svg>
+  <div class="splash-name">NMR Titration</div>
+</div>
+<div class="bg" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+<div class="wrap">
+  <header class="glass">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 512 512" aria-hidden="true">
+        <defs>
+          <linearGradient id="bi-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fb2f2"/><stop offset=".55" stop-color="#7d8fe6"/><stop offset="1" stop-color="#a48ae0"/></linearGradient>
+          <clipPath id="bi-clip"><rect width="512" height="512" rx="114"/></clipPath>
+        </defs>
+        <g clip-path="url(#bi-clip)">
+          <rect width="512" height="512" fill="url(#bi-bg)"/>
+          <circle cx="110" cy="90" r="150" fill="#c9f0e0" opacity=".35"/>
+          <circle cx="430" cy="440" r="170" fill="#e3d6fb" opacity=".35"/>
+          <path d="M136 372 L376 372 M136 372 L136 140" stroke="#fff" stroke-opacity=".7" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <path d="M140 368 C170 250 205 205 250 186 C295 168 335 164 372 162" stroke="#fff" stroke-width="22" stroke-linecap="round" fill="none"/>
+          <g fill="#fff" stroke="#6a78d8" stroke-width="9"><circle cx="166" cy="290" r="17"/><circle cx="250" cy="196" r="17"/><circle cx="340" cy="166" r="17"/></g>
+        </g>
+      </svg>
+      <h1>NMR Titration: Simulation-Guided “Swapping” Strategy</h1>
+    </div>
+    <div class="header-actions">
+    <button class="btn plain" id="install-btn" hidden>Install app</button>
+    <button class="btn plain" id="install-help" hidden>How to install</button>
+    <button class="btn plain theme-btn" id="theme-btn" aria-label="Switch to dark mode" title="Switch to dark mode">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <g class="i-sun"><circle cx="12" cy="12" r="4.2" fill="currentColor"/>
+          <g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></g></g>
+        <path class="i-moon" d="M20.2 14.6A8.3 8.3 0 0 1 9.4 3.8a8.3 8.3 0 1 0 10.8 10.8z" fill="currentColor"/>
+      </svg>
+    </button>
+    <div class="export">
+      <button class="btn" id="export-btn" aria-haspopup="menu" aria-expanded="false">Export<span class="caret">▾</span></button>
+      <div class="menu glass" id="export-menu" role="menu" hidden>
+        <button role="menuitem" data-export="pdf"><b>PDF report</b><span>All inputs, plots and tables in one document. Choose “Save as PDF” in the print window.</span></button>
+        <button role="menuitem" data-export="link"><b>Copy setup link</b><span>A link that reopens the app with all of today's values filled in. Good for sending a plan to someone.</span></button>
+        <button role="menuitem" data-export="zip"><b>All files (ZIP)</b><span>Plots as PNG, and all data as CSV files that open in Excel.</span></button>
+      </div>
+    </div>
+    </div>
+  </header>
+
+  <div class="tabs glass" role="tablist" aria-label="Sections">
+    <span class="tab-ind" aria-hidden="true"></span>
+    <button class="tab" role="tab" aria-selected="true" data-tab="sim"><span class="num">1</span>Simulate<span class="tl"> binding curves</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="swap"><span class="num">2</span>Swapping<span class="tl"> strategy</span></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="est"><span class="num">3</span>Estimate K<sub>d</sub></button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="help"><span class="num">?</span>How to use</button>
+  </div>
+
+  <!-- ============ 1. Simulation ============ -->
+  <section class="panel glass active" id="panel-sim" role="tabpanel" aria-label="Simulate binding curves">
+    <h2>Simulate 1:1 binding curves (P + L ⇌ PL)</h2>
+    <p class="howto">Enter your parameters. The plot updates as you type. Separate multiple values with commas, and press <kbd>Enter</kbd> to jump to the next box.</p>
+    <div class="layout">
+      <div>
+        <div class="presets" role="group" aria-label="Load an example">
+          <span class="presets-label">Examples</span>
+          <button class="preset" data-preset="paper"><svg viewBox="0 0 20 20"><path d="M5.5 2.8h6l3 3v11.4h-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9.5h4.5M8 12.5h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Paper</button>
+          <button class="preset" data-preset="tight"><svg viewBox="0 0 20 20"><path d="M3 17c1.2-8 2.6-11 5-11.8S15 4.6 17 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Tight binder</button>
+          <button class="preset" data-preset="weak"><svg viewBox="0 0 20 20"><path d="M3 17c4-3 7-5.5 9-7.2S15.5 7.4 17 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Weak binder</button>
+        </div>
+        <div class="error" id="sim-error" role="alert"></div>
+        <div class="field">
+          <label for="sim-p">Protein (titrate) concentration, P<sub>T</sub> (µM)</label>
+          <input type="text" inputmode="decimal" id="sim-p" data-default="50">
+          <input type="range" class="slider" data-for="sim-p" min="1" max="500" step="1" aria-label="Adjust with a slider">
+          <span class="hint">Single value</span>
+        </div>
+        <div class="field">
+          <label for="sim-lmax">Maximum ligand (titrant) concentration (µM)</label>
+          <input type="text" inputmode="decimal" id="sim-lmax" data-default="900">
+          <input type="range" class="slider" data-for="sim-lmax" min="1" max="4" step="0.01" data-log aria-label="Adjust with a slider">
+          <span class="hint">Single value</span>
+        </div>
+        <div class="field">
+          <label for="sim-kd">Dissociation constant(s), K<sub>d</sub> (µM)</label>
+          <input type="text" id="sim-kd" data-default="0.5, 5, 10, 30, 50, 100, 200">
+          <span class="hint">One or more values, comma-separated</span>
+          <div class="explore" data-panel="sim">
+            <div class="explore-head"><span>Explore a K<sub>d</sub></span><output class="explore-val">drag to try</output></div>
+            <input type="range" class="slider explore-range" min="-2" max="4" step="0.01" value="1.48" data-log aria-label="Explore a Kd value">
+            <div class="explore-actions" hidden><button class="btn mini" data-explore="add">Add to list</button><button class="btn mini plain" data-explore="hide">Hide</button></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="sim-l">Ligand (titrant) concentrations (µM)</label>
+          <input type="text" id="sim-l" data-default="0, 30, 55, 90, 140, 210, 290, 420, 600, 890">
+          <span class="hint">Your planned titration points, comma-separated</span>
+        </div>
+        <div class="field">
+          <label>Plot type</label>
+          <div class="seg" id="sim-type">
+            <span class="seg-ind" aria-hidden="true"></span>
+            <label><input type="radio" name="simtype" value="pb" checked><span>Fraction bound, p<sub>b</sub></span></label>
+            <label><input type="radio" name="simtype" value="csp"><span>CSP</span></label>
+            <label><input type="radio" name="simtype" value="free"><span>Intensity (free)</span></label>
+            <label><input type="radio" name="simtype" value="bound"><span>Intensity (bound)</span></label>
+          </div>
+        </div>
+        <div class="field extra" id="sim-extra-csp" hidden>
+          <label for="sim-csp">Maximum chemical shift perturbation, Δδ<sub>max</sub> (ppm)</label>
+          <input type="text" inputmode="decimal" id="sim-csp" data-default="0">
+          <input type="range" class="slider" data-for="sim-csp" min="0" max="2" step="0.01" aria-label="Adjust with a slider">
+          <span class="hint">Single value. A value of 0 draws a flat line.</span>
+        </div>
+        <div class="field extra" id="sim-extra-free" hidden>
+          <label for="sim-ifree">Free peak intensity, I<sub>0,f</sub></label>
+          <input type="text" inputmode="decimal" id="sim-ifree" data-default="1.0">
+          <input type="range" class="slider" data-for="sim-ifree" min="0" max="2" step="0.01" aria-label="Adjust with a slider">
+          <span class="hint">Single value</span>
+        </div>
+        <div class="field extra" id="sim-extra-bound" hidden>
+          <label for="sim-ibound">Bound peak intensity, I<sub>0,b</sub></label>
+          <input type="text" id="sim-ibound" data-default="1e7">
+          <input type="range" class="slider" data-for="sim-ibound" min="3" max="9" step="0.01" data-log aria-label="Adjust with a slider">
+          <span class="hint">Single value</span>
+        </div>
+      </div>
+      <div>
+        <div class="note" id="design-check" role="status" hidden></div>
+        <details class="resbox" id="precision-box">
+          <summary>How precise will the K<sub>d</sub> be? (optional)</summary>
+          <p class="hint">Simulates this titration many times with your expected measurement noise and refits each one, so you can judge the design before using any protein.</p>
+          <div class="peak-row">
+            <label for="prec-noise">CSP noise (ppm)</label>
+            <input type="text" inputmode="decimal" id="prec-noise" value="0.005">
+            <label for="prec-dmax">Δδ<sub>max</sub> (ppm)</label>
+            <input type="text" inputmode="decimal" id="prec-dmax" value="1.0">
+            <button class="btn mini" id="prec-run" type="button">Estimate precision</button>
+          </div>
+          <div id="prec-result"></div>
+        </details>
+        <div class="plotbox"><div class="xhair"></div><div class="tip"></div><div class="zoom-tools">
+            <button class="zbtn" type="button" data-zoom="out" data-plot="sim-plot" aria-label="Zoom out" title="Zoom out">−</button>
+            <button class="zbtn" type="button" data-zoom="in" data-plot="sim-plot" aria-label="Zoom in" title="Zoom in">+</button>
+            <button class="zoom-reset" type="button" data-plot="sim-plot" hidden>Reset</button>
+          </div><svg id="sim-plot" role="img" aria-label="Simulated binding curves"></svg></div>
+        <div class="out-actions"><button class="btn" id="sim-csv">Download data (CSV)</button><button class="btn" id="sim-png">Save plot as PNG</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 2. Swapping ============ -->
+  <section class="panel glass" id="panel-swap" role="tabpanel" aria-label="Swapping strategy">
+    <h2>Determine the “swapping” strategy</h2>
+    <p class="howto">Enter your planned ligand concentrations (usually the ones from tab 1) and the total sample volume. The swap volumes update as you type.</p>
+    <div class="layout">
+      <div>
+        <div class="presets" role="group" aria-label="Load an example">
+          <span class="presets-label">Examples</span>
+          <button class="preset" data-preset="paper"><svg viewBox="0 0 20 20"><path d="M5.5 2.8h6l3 3v11.4h-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9.5h4.5M8 12.5h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Paper</button>
+          <button class="preset" data-preset="tight"><svg viewBox="0 0 20 20"><path d="M3 17c1.2-8 2.6-11 5-11.8S15 4.6 17 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Tight binder</button>
+          <button class="preset" data-preset="weak"><svg viewBox="0 0 20 20"><path d="M3 17c4-3 7-5.5 9-7.2S15.5 7.4 17 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Weak binder</button>
+        </div>
+        <div class="error" id="swap-error" role="alert"></div>
+        <div class="field">
+          <label for="swap-l">Ligand (titrant) concentrations (µM)</label>
+          <input type="text" id="swap-l" data-default="0, 30, 55, 90, 140, 210, 290, 420, 600, 890">
+          <span class="hint">Lowest (A<sub>0</sub>) first, highest (B<sub>0</sub>) last, comma-separated</span>
+        </div>
+        <div class="field">
+          <label for="swap-v">Total sample volume (µL)</label>
+          <input type="text" inputmode="decimal" id="swap-v" data-default="500">
+          <input type="range" class="slider" data-for="swap-v" min="100" max="1000" step="5" aria-label="Adjust with a slider">
+          <span class="hint">Single value</span>
+        </div>
+        <div class="diagram" id="swap-viz" aria-label="Swapping walkthrough">
+          <div class="viz-title">Walkthrough</div>
+          <svg id="viz-svg" viewBox="0 0 320 236" role="img" aria-label="Tubes A and B during the swapping steps">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#3d6fb8"/>
+              </marker>
+              <clipPath id="tubeA"><rect x="52" y="44" width="46" height="128" rx="14"/></clipPath>
+              <clipPath id="tubeB"><rect x="222" y="44" width="46" height="128" rx="14"/></clipPath>
+              <linearGradient id="gloss" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <g class="viz-g" font-family="-apple-system, Helvetica, Arial, sans-serif" fill="#1f2a37">
+              <text x="75" y="32" text-anchor="middle" font-weight="650" font-size="15">A</text>
+              <text x="245" y="32" text-anchor="middle" font-weight="650" font-size="15">B</text>
+              <g clip-path="url(#tubeA)"><rect class="t-bg" x="52" y="44" width="46" height="128" fill="#fff"/><rect id="liqA" x="52" y="96" width="46" height="80" fill="#eef4fd"/><rect x="52" y="44" width="46" height="128" fill="url(#gloss)"/></g>
+              <g clip-path="url(#tubeB)"><rect class="t-bg" x="222" y="44" width="46" height="128" fill="#fff"/><rect id="liqB" x="222" y="96" width="46" height="80" fill="#5b82d6"/><rect x="222" y="44" width="46" height="128" fill="url(#gloss)"/></g>
+              <rect x="52" y="44" width="46" height="128" rx="14" fill="none" stroke="#8aa3c7" stroke-width="1.5"/>
+              <rect x="222" y="44" width="46" height="128" rx="14" fill="none" stroke="#8aa3c7" stroke-width="1.5"/>
+              <path id="arcAB" d="M104,80 C140,52 180,52 216,80" class="flow" fill="none" stroke="#3d6fb8" stroke-width="1.6" marker-end="url(#arr)"/>
+              <path id="arcBA" d="M216,124 C180,152 140,152 104,124" class="flow" fill="none" stroke="#3d6fb8" stroke-width="1.6" marker-end="url(#arr)"/>
+              <circle id="dropAB" r="5.5" fill="#eef4fd" stroke="#3d6fb8" stroke-width="1.2" opacity="0"/>
+              <circle id="dropBA" r="5.5" fill="#5b82d6" stroke="#3d6fb8" stroke-width="1.2" opacity="0"/>
+              <text id="vizVsw" class="t-acc" x="160" y="106" text-anchor="middle" font-size="12" fill="#3b6fc4" font-weight="600"></text>
+              <text id="vizVswSub" x="160" y="121" text-anchor="middle" class="t-mut" font-size="10.5" fill="#5d6b7c"></text>
+              <text id="vizA" x="75" y="194" text-anchor="middle" font-size="13" font-weight="650"></text>
+              <text id="vizB" x="245" y="194" text-anchor="middle" font-size="13" font-weight="650"></text>
+              <text x="75" y="210" text-anchor="middle" class="t-mut" font-size="10.5" fill="#5d6b7c">ligand in A</text>
+              <text x="245" y="210" text-anchor="middle" class="t-mut" font-size="10.5" fill="#5d6b7c">ligand in B</text>
+            </g>
+          </svg>
+          <p class="viz-caption" id="viz-caption"></p>
+          <div class="viz-controls">
+            <button class="vbtn" id="viz-prev" aria-label="Previous step"><svg viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <button class="vbtn play" id="viz-play" aria-label="Play walkthrough"><svg viewBox="0 0 20 20"><path class="i-play" d="M7 4.8v10.4L15.5 10z" fill="currentColor"/><g class="i-pause"><rect x="5.5" y="4.5" width="3" height="11" rx="1" fill="currentColor"/><rect x="11.5" y="4.5" width="3" height="11" rx="1" fill="currentColor"/></g></svg></button>
+            <button class="vbtn" id="viz-next" aria-label="Next step"><svg viewBox="0 0 20 20"><path d="M7.5 4.5 13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            <div class="viz-dots" id="viz-dots"></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 style="margin-top:0">Swapping scheme</h3>
+        <div class="tablewrap"><table id="swap-table"></table></div>
+        <div class="note" id="pipette-check" role="status" hidden></div>
+        <h3>Titration points (in measurement order)</h3>
+        <div class="chips" id="swap-points"></div>
+        <div class="out-actions">
+          <button class="btn" id="copy-table">Copy table</button>
+          <button class="btn" id="bench-sheet">Print bench sheet</button>
+          <button class="btn" id="swap-csv">Download swapping scheme (CSV)</button>
+          <button class="btn" id="swap-pts-csv">Download titration points (CSV)</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3. Estimate Kd ============ -->
+  <section class="panel glass" id="panel-est" role="tabpanel" aria-label="Estimate Kd">
+    <h2>Estimate K<sub>d</sub> from the A<sub>0</sub>, A<sub>1</sub>, and B<sub>0</sub> titration points</h2>
+    <p class="howto">Enter your measured CSPs. Your data (black circles) are compared with the simulated curves. The curve they sit on gives an approximate K<sub>d</sub>.</p>
+    <div class="layout">
+      <div>
+        <div class="presets" role="group" aria-label="Load an example">
+          <span class="presets-label">Examples</span>
+          <button class="preset" data-preset="paper"><svg viewBox="0 0 20 20"><path d="M5.5 2.8h6l3 3v11.4h-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 9.5h4.5M8 12.5h4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Paper</button>
+          <button class="preset" data-preset="tight"><svg viewBox="0 0 20 20"><path d="M3 17c1.2-8 2.6-11 5-11.8S15 4.6 17 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Tight binder</button>
+          <button class="preset" data-preset="weak"><svg viewBox="0 0 20 20"><path d="M3 17c4-3 7-5.5 9-7.2S15.5 7.4 17 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Weak binder</button>
+        </div>
+        <div class="error" id="est-error" role="alert"></div>
+        <div class="field">
+          <label for="est-p">Protein (titrate) concentration, P<sub>T</sub> (µM)</label>
+          <input type="text" inputmode="decimal" id="est-p" data-default="50">
+          <input type="range" class="slider" data-for="est-p" min="1" max="500" step="1" aria-label="Adjust with a slider">
+          <span class="hint">Single value</span>
+        </div>
+        <div class="field">
+          <label for="est-kd">Dissociation constant(s) to compare, K<sub>d</sub> (µM)</label>
+          <input type="text" id="est-kd" data-default="0.5, 5, 10, 30, 50, 100, 200">
+          <span class="hint">One or more values, comma-separated</span>
+          <div class="explore" data-panel="est">
+            <div class="explore-head"><span>Explore a K<sub>d</sub></span><output class="explore-val">drag to try</output></div>
+            <input type="range" class="slider explore-range" min="-2" max="4" step="0.01" value="1.48" data-log aria-label="Explore a Kd value">
+            <div class="explore-actions" hidden><button class="btn mini" data-explore="add">Add to list</button><button class="btn mini plain" data-explore="hide">Hide</button></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="est-l">Ligand concentrations of A<sub>0</sub>, A<sub>1</sub>, …, B<sub>0</sub> (µM)</label>
+          <input type="text" id="est-l" data-default="0, 30, 890">
+          <span class="hint">Three (A<sub>0</sub>, A<sub>1</sub>, B<sub>0</sub>) or more values, B<sub>0</sub> last</span>
+        </div>
+        <div class="field">
+          <label for="est-csp">CSPs of A<sub>0</sub>, A<sub>1</sub>, …, B<sub>0</sub> (ppm)</label>
+          <input type="text" id="est-csp" data-default="0, 0.34, 1.0">
+          <span class="hint">Same number of values as above, in the same order</span>
+        </div>
+      </div>
+      <div>
+        <div class="fitcard" id="fit-card" hidden></div>
+        <details class="resbox" id="peak-box">
+          <summary>Import peak lists → CSPs (optional)</summary>
+          <p class="hint">Paste your peak lists: one block per titration point, in the same order as the concentrations above, separated by a blank line. Each line is <code>residue  ¹H(ppm)  ¹⁵N(ppm)</code>. A single wide table (residue, then H and N for every point) works too.</p>
+          <textarea id="peak-data" rows="6" spellcheck="false" placeholder="L23  8.31  120.4&#10;K45  7.98  118.2&#10;&#10;L23  8.36  120.9&#10;K45  8.01  118.5"></textarea>
+          <div class="peak-row">
+            <label for="peak-alpha">¹⁵N scaling α</label>
+            <input type="text" inputmode="decimal" id="peak-alpha" value="0.14">
+            <button class="btn mini" id="peak-convert" type="button">Convert to CSPs</button>
+          </div>
+          <div id="peak-result"></div>
+        </details>
+        <details class="resbox" id="res-box">
+          <summary>Several residues at once (optional)</summary>
+          <p class="hint">One residue per line: a label, then its CSP at each ligand concentration above. Paste straight from Excel.</p>
+          <textarea id="res-data" rows="5" spellcheck="false" placeholder="L23   0   0.31   0.95&#10;K45   0   0.28   1.02&#10;G78   0   0.35   0.98"></textarea>
+          <div id="res-result"></div>
+          <div id="interface-map"></div>
+        </details>
+        <div class="plotbox"><div class="xhair"></div><div class="tip"></div><div class="zoom-tools">
+            <button class="zbtn" type="button" data-zoom="out" data-plot="est-plot" aria-label="Zoom out" title="Zoom out">−</button>
+            <button class="zbtn" type="button" data-zoom="in" data-plot="est-plot" aria-label="Zoom in" title="Zoom in">+</button>
+            <button class="zoom-reset" type="button" data-plot="est-plot" hidden>Reset</button>
+          </div><svg id="est-plot" role="img" aria-label="CSP ratio compared with simulated curves"></svg></div>
+        <div class="out-actions"><button class="btn" id="est-csv">Download data (CSV)</button><button class="btn" id="est-png">Save plot as PNG</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. How to use ============ -->
+  <section class="panel glass" id="panel-help" role="tabpanel" aria-label="How to use">
+    <div class="help">
+      <h2>How to use this tool</h2>
+      <p class="howto">There's no code to run. Type your values and the results update right away.</p>
+
+      <h3>Typical workflow</h3>
+      <ol>
+        <li><b>Plan (tab 1).</b> Enter your protein concentration and a few K<sub>d</sub> values you think are plausible. Adjust your ligand concentrations until the circles are spread along the rising part of the curves, not bunched at the flat top.</li>
+        <li><b>Get the pipetting recipe (tab 2).</b> Paste the same ligand concentrations and your sample volume. The table shows how many µL to swap between tubes A and B at each step, and the chips show the order in which to measure the points. Press <b>play</b> on the walkthrough (or click a table row) to see each swap animated.</li>
+        <li><b>Run the first swap at the bench.</b> Measure A<sub>0</sub>, B<sub>0</sub>, and A<sub>1</sub>.</li>
+        <li><b>Estimate K<sub>d</sub> early (tab 3).</b> Enter those concentrations and their CSPs. The curve your black circles sit on gives an approximate K<sub>d</sub>. If it's far from what you planned for, go back to tab 1 and re-plan the remaining points.</li>
+      </ol>
+
+      <h3>Entering values</h3>
+      <ul>
+        <li>Separate multiple values with commas, e.g. <code>0.5, 5, 50</code>. Scientific notation like <code>1e7</code> works.</li>
+        <li>Press <kbd>Enter</kbd> to jump to the next box (<kbd>Shift</kbd>+<kbd>Enter</kbd> goes back). After the last box, the page moves to the results.</li>
+        <li>Concentrations are in µM, volumes in µL, and CSPs in ppm.</li>
+        <li>In tabs 2 and 3, put A<sub>0</sub> (lowest ligand) first and B<sub>0</sub> (highest) last.</li>
+        <li>If something is wrong, a red message says what to fix and the box is outlined. The results come back as soon as you correct it.</li>
+        <li>The <b>sliders</b> under single-value boxes let you drag a value and watch the results change live.</li>
+        <li><b>Explore a K<sub>d</sub></b> (tabs 1 and 3) draws a dashed test curve you can drag. On tab 3, drag it until it passes through your black circles, then click <b>Add to list</b> to keep it.</li>
+        <li><b>Examples</b> (Paper, Tight binder, Weak binder) fill in all three tabs at once. <b>Paper</b> restores the notebook's example inputs.</li>
+      </ul>
+
+      <h3>Fitting K<sub>d</sub></h3>
+      <ul>
+        <li>Tab 3 fits your measured CSPs by least squares and shows the <b>best-fit K<sub>d</sub></b> with a 95% range, the fitted Δδ<sub>max</sub> and the RMS residual. The fit appears as a dark dashed curve on the plot.</li>
+        <li>It warns you when the answer is only a limit: if K<sub>d</sub> is far below the protein concentration (stoichiometric titration) or if your highest ligand concentration is far from saturation.</li>
+        <li>Three points are enough for a fit, but more points give a tighter range.</li>
+      </ul>
+
+      <ul>
+        <li><b>Several residues:</b> open that box on tab 3 and paste one line per residue (label, then its CSP at each concentration). You get one <b>global K<sub>d</sub></b> fitted across all of them, each residue's own K<sub>d</sub>, and a flag on any residue that disagrees with the median by more than threefold.</li>
+        <li><b>Export → Copy setup link</b> gives a link that reopens the app with all your values filled in — handy for sending a plan to your supervisor or picking up last week's work.</li>
+      </ul>
+
+      <ul>
+        <li><b>Import peak lists:</b> paste one block per titration point (<code>residue ¹H ¹⁵N</code>) and press <b>Convert to CSPs</b>. The app computes Δδ = √(Δδ<sub>H</sub>² + (α·Δδ<sub>N</sub>)²) with α = 0.14 by default, fills in the CSP box and the per-residue table.</li>
+        <li><b>Likely interface:</b> once several residues are loaded, the residues whose shifts exceed the mean + 1σ and mean + 2σ cut-offs are listed — the usual way to map a binding site.</li>
+      </ul>
+
+      <ul>
+        <li><b>Expected precision</b> (tab 1): enter the CSP noise you expect and the app simulates this titration 300 times, refitting each one, to tell you how well your planned points would pin K<sub>d</sub> down — before you use any protein.</li>
+      </ul>
+
+      <h3>At the bench</h3>
+      <ul>
+        <li>Tab 2 checks the swap volumes for you and warns when a swap is <b>under 5 µL</b> (hard to pipette accurately) or takes more than half the sample.</li>
+        <li>You can <b>paste a column straight from Excel</b> into any of the value boxes: it is converted to a comma list automatically.</li>
+        <li><b>Print bench sheet</b> on tab 2 gives a one-page protocol with tick boxes and a column for spectrum names, to take to the spectrometer.</li>
+        <li>Tab 1 tells you whether your planned points <b>cover the informative part of the curve</b>, and warns when points are wasted in the saturated region.</li>
+      </ul>
+
+      <h3>Shortcuts</h3>
+      <ul>
+        <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> switch tabs, <kbd>E</kbd> opens Export, <kbd>Esc</kbd> closes it.</li>
+        <li><kbd>Tab</kbd> moves through the controls, and the tab bar also responds to <kbd>←</kbd> <kbd>→</kbd>.</li>
+        <li><b>Copy table</b> on tab 2 puts the swapping scheme on the clipboard, ready to paste into Excel.</li>
+      </ul>
+
+      <h3>Reading the plots</h3>
+      <ul>
+        <li>Move the mouse over a plot to read exact values for every K<sub>d</sub> at <b>any</b> concentration. It only clicks onto a titration point when you are right on top of one, and holding <kbd>Alt</kbd> (or <kbd>Shift</kbd>) turns even that off.</li>
+        <li><b>Zoom:</b> use the <b>+</b> and <b>−</b> buttons in the top-right corner of the plot. They zoom around wherever the crosshair last was, so point at the part you care about first, then press <b>+</b>. <b>Reset</b> (or a double-click) returns to the full view. Inside the plot the cursor only reads values. Zooming changes the view only, not your inputs or the exported data.</li>
+        <li><b>Moving around while zoomed:</b> swipe sideways with two fingers on the trackpad (or shift-scroll with a mouse) to slide along the x-axis. You can also click the plot and use <kbd>←</kbd> <kbd>→</kbd> (<kbd>Shift</kbd> for bigger jumps, <kbd>Home</kbd>/<kbd>End</kbd> for the two ends). Scrolling up and down still scrolls the page, and nothing on the plot ever zooms by itself.</li>
+        <li><b>Exact readings:</b> <kbd>Alt</kbd>+<kbd>←</kbd> <kbd>→</kbd> step the crosshair itself in small increments, which is handy near the origin. When the plot is not zoomed, the plain arrows do this too.</li>
+        <li>Hover a K<sub>d</sub> in the legend to highlight that curve and fade the others (on a touch screen, tap it).</li>
+      </ul>
+
+      <h3>Saving results</h3>
+      <ul>
+        <li><b>Export → PDF report</b> puts all your inputs, both plots, the swapping table and the titration points into one document. In the print window, choose <b>Save as PDF</b>.</li>
+        <li><b>Export → All files (ZIP)</b> downloads everything at once: both plots as PNG, the data behind every plot and table as CSV (opens in Excel), and a text file listing your inputs.</li>
+        <li>Each tab also has its own buttons: <b>Save plot as PNG</b> (high resolution, white background) and <b>Download data (CSV)</b>.</li>
+        <li>Nothing is saved automatically. Your inputs reset when you close or reload the page. The only thing remembered is your light/dark choice (the ☾/☀ button at the top).</li>
+      </ul>
+
+      <h3>Good to know</h3>
+      <ul>
+        <li><b>Online version:</b> <a href="https://neev1512.github.io/nmr-titration/" target="_blank" rel="noopener">neev1512.github.io/nmr-titration</a>. Open it in Chrome or Edge and click <b>Install app</b> (in Safari: <b>File → Add to Dock</b>) to get it as an app that also works offline.</li>
+        <li>The standalone HTML file works offline too and needs no installation, but it does not update itself — install the app above if you want updates.</li>
+        <li><b>Updates:</b> the installed app checks for a new version when you open it and every half hour while it is open. When one is ready, a bar offers <b>Reload</b>. Offline, it keeps working on the copy you already have and updates next time you have internet.</li>
+        <li>The model assumes 1:1 binding (P + L ⇌ PL) in fast exchange.</li>
+        <li>If you use it for published work, please cite the paper below.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    Based on: Dcosta N, Black M, Huang R. <em>A simulation-guided “swapping” protocol for NMR titrations to study protein–protein interactions</em> (2024).
+    Original notebook: <a href="https://colab.research.google.com/drive/1ibG-32ZzZIje11yDrjX1_1Ryd5j3H8_n" target="_blank" rel="noopener">Google Colab (version 2)</a>.
+    <a href="../../#/labbuddy">LabBuddy</a> · Original app: <a href="https://neev1512.github.io/nmr-titration/" target="_blank" rel="noopener">neev1512.github.io/nmr-titration</a>.
+    <span class="ver">v<span id="app-version"></span></span>
+  </footer>
+</div>
+
+<div id="report" aria-hidden="true"></div>
+<div class="toast glass" id="toast" role="status" hidden></div>
+
+<script>
+"use strict";
+
+/* ================= Math (ported line-for-line from the notebook) ================= */
+
+// one_to_one_fastex: fraction of protein bound, 1:1 complex, fast exchange
+function fractionBound(L, P, Kd) {
+  const a = P, b = P + L + Kd, c = L;
+  const bound = (b - Math.sqrt(b * b - 4 * a * c)) / 2;   // concentration of complex, µM
+  return bound / P;
+}
+
+// numpy.linspace(start, stop, num)
+function linspace(start, stop, num) {
+  const step = (stop - start) / (num - 1);
+  const out = [];
+  for (let i = 0; i < num; i++) out.push(i * step + start);
+  out[num - 1] = stop;
+  return out;
+}
+
+// calculate_swapping_volumes
+function swappingVolumes(conc, V) {
+  const A = [conc[0]], B = [conc[conc.length - 1]];
+  let trim = conc.slice(1, -1);
+  const n = conc.length;
+  const VSW = [0];
+  const points = ["A0", "B0"];
+  const rowPoints = [["A0", "B0"]];
+
+  let i = 1;
+  while (i <= n - 2) {
+    const ai = A[A.length - 1], bi = B[B.length - 1];
+    let an = trim[0], bn = trim[trim.length - 1];
+    const v1 = (an - ai) / (bi - ai) * V;
+    const v2 = (bi - bn) / (bi - ai) * V;
+    let vsw;
+    if (v1 === v2) {
+      vsw = v1;
+      trim = trim.slice(1, -1);
+      A.push(an); B.push(bn);
+      points.push("A" + i, "B" + i); rowPoints.push(["A" + i, "B" + i]);
+    } else if (v1 < v2) {
+      vsw = v1;
+      A.push(an);
+      bn = bi - (bi - ai) * vsw / V;
+      B.push(bn);
+      trim = trim.slice(1);
+      points.push("A" + i); rowPoints.push(["A" + i]);
+    } else if (v1 > v2) {
+      vsw = v2;
+      B.push(bn);
+      an = ai + (bi - ai) * vsw / V;
+      A.push(an);
+      trim = trim.slice(0, -1);
+      points.push("B" + i); rowPoints.push(["B" + i]);
+    } else {
+      throw "The concentrations could not be compared (check for repeated or invalid values).";
+    }
+    VSW.push(vsw);
+    if (trim.length === 0) break;
+    i += 1;
+  }
+  return { VSW, A, B, points, rowPoints };
+}
+
+/* ================= Input helpers ================= */
+
+const $ = (s) => document.querySelector(s);
+
+function parseList(id, name) {
+  const el = $(id);
+  const parts = el.value.split(",").map((s) => s.trim()).filter((s) => s !== "");
+  if (!parts.length) { el.classList.add("bad"); throw `${name}: please enter at least one number.`; }
+  return parts.map((p) => {
+    const v = Number(p);
+    if (!isFinite(v)) { el.classList.add("bad"); throw `${name}: “${p}” is not a number.`; }
+    return v;
+  });
+}
+function parseOne(id, name) {
+  const vals = parseList(id, name);
+  if (vals.length !== 1) { $(id).classList.add("bad"); throw `${name}: please enter a single value.`; }
+  return vals[0];
+}
+function flag(id, msg) { $(id).classList.add("bad"); throw msg; }
+function clearBad(panel) { panel.querySelectorAll("input.bad").forEach((e) => e.classList.remove("bad")); }
+function showError(id, msg) {
+  const el = $(id);
+  el.textContent = msg || "";
+  el.classList.toggle("show", !!msg);
+}
+
+/* ================= Plotting (plain SVG, no libraries) ================= */
+
+const FONT = "-apple-system, BlinkMacSystemFont, Segoe UI, Helvetica, Arial, sans-serif";
+const sub = (t) => `<tspan dy="4" font-size="0.75em">${t}</tspan>`;
+const unsub = (t) => `<tspan dy="-4">${t}</tspan>`;
+
+// Evenly spaced hues (like the notebook's husl palette), as readable mid-tone colors on white
+function palette(n) {
+  const step = Math.max(1, Math.floor(50 / n));
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(oklch(0.62, 0.14, 20 + i * step * 7.2));
+  return out;
+}
+function oklch(L, C, hDeg) {
+  const h = hDeg * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  const lin = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s,
+  ];
+  return "#" + lin.map((x) => {
+    const v = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+    return Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0");
+  }).join("");
+}
+
+function niceTicks(min, max, count = 6) {
+  if (!isFinite(min) || !isFinite(max)) { min = 0; max = 1; }
+  if (min === max) { const d = Math.abs(min) || 1; min -= d / 2; max += d / 2; }
+  const span = max - min;
+  let step = Math.pow(10, Math.floor(Math.log10(span / count)));
+  const err = (count / span) * step;
+  if (err <= 0.15) step *= 10; else if (err <= 0.35) step *= 5; else if (err <= 0.75) step *= 2;
+  const lo = Math.floor(min / step + 1e-9) * step, hi = Math.ceil(max / step - 1e-9) * step;
+  const ticks = [];
+  for (let v = lo; v <= hi + step * 1e-6; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return { lo, hi, ticks, step };
+}
+// Ticks inside an exact range (used when the plot is zoomed)
+function ticksIn(lo, hi, count = 6) {
+  if (!(hi > lo)) return niceTicks(lo, hi, count);
+  const step = niceTicks(lo, hi, count).step, out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+  return { lo, hi, ticks: out, step };
+}
+
+function fmtTick(v, step, big) {
+  if (big) {
+    if (v === 0) return "0";
+    return v.toExponential(Math.max(0, Math.min(3, -Math.floor(Math.log10(step)) + Math.floor(Math.log10(big))))).replace("e+", "e");
+  }
+  const dec = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
+  return v.toFixed(dec);
+}
+
+/*
+ * spec = { lines:[{xs, ys, color, label}], markers:[{xs, ys, shape, fill, stroke}], xLabel, yLabel }
+ */
+const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/*
+ * spec = { lines:[{xs, ys, color, label, kd, fn, dash?}], markers:[{xs, ys, shape, fill, stroke, series?, dataLabel?}],
+ *          xLabel, yLabel, valueName }
+ * When inputs change (animate = false) the plot morphs smoothly from what is on screen to the new result.
+ * When a tab opens (animate = true) the curves draw themselves in.
+ */
+function plotLayout(n) {
+  if (isCompact()) {
+    // phones: narrower canvas so text stays readable, legend in two columns under the plot
+    const W = 440, m = { l: 78, r: 18, t: 18, b: 72 }, ph = 290, cols = 2;
+    const top = m.t + ph + m.b;
+    return { W, H: top + Math.ceil(n / cols) * 26 + 10, m, pw: W - m.l - m.r, ph, legend: { mode: "below", cols, top, colW: (W - 28) / cols } };
+  }
+  const W = 700, legendW = 185, H = Math.max(450, 90 + n * 27);
+  const m = { l: 96, r: legendW + 14, t: 20, b: 72 };
+  return { W, H, m, pw: W - m.l - m.r, ph: H - m.t - m.b, legend: { mode: "right" } };
+}
+function isCompact() { return window.innerWidth < 640; }
+
+function drawPlot(svg, spec, animate) {
+  const { W, H, m, pw, ph, legend } = plotLayout(spec.lines.length);
+
+  let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+  const acc = (xs, ys) => {
+    xs.forEach((x, i) => {
+      const y = ys[i];
+      if (!isFinite(x) || !isFinite(y)) return;
+      xmin = Math.min(xmin, x); xmax = Math.max(xmax, x);
+      ymin = Math.min(ymin, y); ymax = Math.max(ymax, y);
+    });
+  };
+  spec.lines.forEach((s) => acc(s.xs, s.ys));
+  spec.markers.forEach((s) => acc(s.xs, s.ys));
+  ymin = Math.min(ymin, 0);
+  xmin = Math.min(xmin, 0);
+
+  const full = { x: niceTicks(xmin, xmax), y: niceTicks(ymin, ymax) };
+  svg._full = { xd: [full.x.lo, full.x.hi], yd: [full.y.lo, full.y.hi] };
+  svg._dataX = isFinite(xmin) && isFinite(xmax) && xmax > xmin ? [xmin, xmax] : null;
+  svg._fullTicks = full;
+  const v = clampView(svg);
+  const xt = v ? ticksIn(v.xd[0], v.xd[1]) : full.x;
+  const yt = v ? ticksIn(v.yd[0], v.yd[1]) : full.y;
+  const zr = svg.parentElement.querySelector(".zoom-reset");
+  if (zr) zr.hidden = !v;
+  const X = (x) => m.l + ((x - xt.lo) / (xt.hi - xt.lo)) * pw;
+  const Y = (y) => m.t + ph - ((y - yt.lo) / (yt.hi - yt.lo)) * ph;
+  const geo = { W, H, m, pw, ph, xt, yt, X, Y, spec, legend };
+  const target = {
+    xd: [xt.lo, xt.hi], yd: [yt.lo, yt.hi],
+    lines: spec.lines.map((l) => ({ xs: l.xs, ys: l.ys })),
+    markers: spec.markers.map((mk) => ({ xs: mk.xs, ys: mk.ys })),
+  };
+
+  svg._geo = geo;
+  hideHover(svg);
+  cancelAnimationFrame(svg._raf);
+  clearTimeout(svg._drawTimer);
+
+  const from = svg._shown;
+  if (animate || !from || REDUCED_MOTION || from.H !== H) {
+    paintPlot(svg, geo, target);
+    if (animate) {
+      replay(svg, "draw");
+      svg._drawTimer = setTimeout(() => svg.classList.remove("draw"), 3800);
+    } else {
+      svg.classList.remove("draw");
+    }
+    return;
+  }
+  svg.classList.remove("draw");
+  const t0 = performance.now(), dur = 520;
+  const frame = (now) => {
+    const t = Math.min(1, (now - t0) / dur);
+    const e = 1 - Math.pow(1 - t, 3);
+    paintPlot(svg, geo, t < 1 ? mixPlot(from, target, e) : target);
+    if (t < 1) svg._raf = requestAnimationFrame(frame);
+  };
+  svg._raf = requestAnimationFrame(frame);
+}
+
+// Keep a zoomed view inside the data, and drop it when it covers everything again
+function clampView(svg) {
+  const v = svg._view, f = svg._full;
+  if (!v || !f) return null;
+  const fit = (view, fullRange) => {
+    const span = Math.min(view[1] - view[0], fullRange[1] - fullRange[0]);
+    let lo = Math.max(fullRange[0], Math.min(view[0], fullRange[1] - span));
+    return [lo, lo + span];
+  };
+  const d = svg._dataX;
+  const xLimit = d && v.xd[1] - v.xd[0] <= d[1] - d[0] ? d : f.xd;   // keep the view over the curves
+  const xd = fit(v.xd, xLimit), yd = fit(v.yd, f.yd);
+  const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+  if (same(xd, f.xd) && same(yd, f.yd)) { svg._view = null; return null; }
+  svg._view = { xd, yd };
+  return svg._view;
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+function mixSeries(from, to, t) {
+  return to.map((s, i) => {
+    const f = from[i];
+    if (!f || f.xs.length !== s.xs.length) return s;
+    return {
+      xs: s.xs.map((x, j) => (isFinite(f.xs[j]) ? lerp(f.xs[j], x, t) : x)),
+      ys: s.ys.map((y, j) => (isFinite(f.ys[j]) && isFinite(y) ? lerp(f.ys[j], y, t) : y)),
+    };
+  });
+}
+function mixPlot(from, to, t) {
+  return {
+    xd: [lerp(from.xd[0], to.xd[0], t), lerp(from.xd[1], to.xd[1], t)],
+    yd: [lerp(from.yd[0], to.yd[0], t), lerp(from.yd[1], to.yd[1], t)],
+    lines: mixSeries(from.lines, to.lines, t),
+    markers: mixSeries(from.markers, to.markers, t),
+  };
+}
+
+function paintPlot(svg, geo, st) {
+  const { W, H, m, pw, ph, xt, yt, spec, legend } = geo;
+  const X = (x) => m.l + ((x - st.xd[0]) / (st.xd[1] - st.xd[0])) * pw;
+  const Y = (y) => m.t + ph - ((y - st.yd[0]) / (st.yd[1] - st.yd[0])) * ph;
+  const within = (v, d, step) => v >= d[0] - step * 1e-6 && v <= d[1] + step * 1e-6;
+  const yBig = Math.max(Math.abs(yt.lo), Math.abs(yt.hi)) >= 1e5 ? Math.max(Math.abs(yt.lo), Math.abs(yt.hi)) : 0;
+  const focus = svg._focus;
+  const on = (i) => (focus === i ? " on" : "");
+
+  const o = [];
+  o.push(`<rect class="p-bg" x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`);
+  xt.ticks.filter((v) => within(v, st.xd, xt.step)).forEach((v) => {
+    const x = X(v).toFixed(2);
+    o.push(`<line class="p-grid" x1="${x}" x2="${x}" y1="${m.t}" y2="${m.t + ph}" stroke="#eef1f5"/>`);
+    o.push(`<line class="p-ax" x1="${x}" x2="${x}" y1="${m.t + ph}" y2="${m.t + ph + 5}" stroke="#4b5563"/>`);
+    o.push(`<text class="p-tick" x="${x}" y="${m.t + ph + 25}" text-anchor="middle" font-size="16" fill="#4b5563">${fmtTick(v, xt.step, 0)}</text>`);
+  });
+  yt.ticks.filter((v) => within(v, st.yd, yt.step)).forEach((v) => {
+    const y = Y(v).toFixed(2);
+    o.push(`<line class="p-grid" x1="${m.l}" x2="${m.l + pw}" y1="${y}" y2="${y}" stroke="#eef1f5"/>`);
+    o.push(`<line class="p-ax" x1="${m.l - 5}" x2="${m.l}" y1="${y}" y2="${y}" stroke="#4b5563"/>`);
+    o.push(`<text class="p-tick" x="${m.l - 9}" y="${y}" dy="6" text-anchor="end" font-size="16" fill="#4b5563">${fmtTick(v, yt.step, yBig)}</text>`);
+  });
+  o.push(`<rect class="p-ax" x="${m.l}" y="${m.t}" width="${pw}" height="${ph}" fill="none" stroke="#4b5563"/>`);
+  o.push(`<text class="p-txt" x="${m.l + pw / 2}" y="${m.t + ph + 58}" text-anchor="middle" font-size="18" fill="#1f2a37">${spec.xLabel}</text>`);
+  o.push(`<text class="p-txt" transform="translate(24 ${m.t + ph / 2}) rotate(-90)" text-anchor="middle" font-size="18" fill="#1f2a37">${spec.yLabel}</text>`);
+
+  o.push(`<defs><clipPath id="clip-${svg.id}"><rect x="${m.l}" y="${m.t}" width="${pw}" height="${ph}"/></clipPath></defs>`);
+  o.push(`<g clip-path="url(#clip-${svg.id})">`);
+  spec.lines.forEach((s, li) => {
+    const pts = st.lines[li];
+    const d = pts.xs.map((x, i) => (isFinite(pts.ys[i]) ? `${X(x).toFixed(2)},${Y(pts.ys[i]).toFixed(2)}` : null))
+      .filter(Boolean).join(" L");
+    if (!d) return;
+    if (s.dash) {
+      o.push(`<path class="dl p-exp${on(li)}" data-i="${li}" d="M${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-dasharray="7 5" stroke-linecap="round"/>`);
+    } else {
+      o.push(`<path class="ln${on(li)}" data-i="${li}" pathLength="1" style="animation-delay:${(li * 0.12).toFixed(2)}s" d="M${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`);
+    }
+  });
+  o.push(`</g>`);
+  spec.markers.forEach((s, mi) => {
+    const pts = st.markers[mi];
+    const md = `style="animation-delay:${(0.9 + mi * 0.08).toFixed(2)}s"`;
+    const di = s.series != null ? ` data-i="${s.series}"` : "";
+    const cls = "mk" + (s.fill === "#ffffff" ? (s.shape === "tri" ? " p-hollow" : " p-dot") : "") + (s.series != null ? on(s.series) : "");
+    pts.xs.forEach((x, i) => {
+      const y = pts.ys[i];
+      if (!isFinite(x) || !isFinite(y)) return;
+      const cx = X(x), cy = Y(y);
+      if (cx < m.l - 6 || cx > m.l + pw + 6 || cy < m.t - 6 || cy > m.t + ph + 6) return;
+      if (s.shape === "tri") {
+        const r = 5.5;
+        o.push(`<polygon class="${cls}"${di} ${md} points="${cx},${cy - r} ${cx - r * 0.95},${cy + r * 0.6} ${cx + r * 0.95},${cy + r * 0.6}" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.4"/>`);
+      } else {
+        o.push(`<circle class="${cls}"${di} ${md} cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="4.5" fill="${s.fill}" stroke="${s.stroke}" stroke-width="1.3"/>`);
+      }
+    });
+  });
+  // legend (hover an entry to highlight its curve)
+  spec.lines.forEach((s, i) => {
+    let lx, y, hw;
+    if (legend.mode === "below") {
+      lx = 22 + (i % legend.cols) * legend.colW; y = legend.top + Math.floor(i / legend.cols) * 26 + 13; hw = legend.colW - 6;
+    } else {
+      lx = m.l + pw + 18; y = m.t + ph / 2 - (spec.lines.length * 27) / 2 + i * 27 + 13; hw = W - lx;
+    }
+    o.push(`<g class="lg${on(i)}" data-i="${i}" style="animation-delay:${(0.3 + i * 0.1).toFixed(2)}s">`);
+    o.push(`<rect class="hit" x="${lx - 8}" y="${y - 13}" width="${hw}" height="26" rx="8" fill="transparent"/>`);
+    o.push(`<line${s.dash ? ' class="p-exp"' : ""} x1="${lx}" x2="${lx + 22}" y1="${y}" y2="${y}" stroke="${s.color}" stroke-width="2.5"${s.dash ? ' stroke-dasharray="5 4"' : ""}/>`);
+    o.push(`<text class="p-txt" x="${lx + 30}" y="${y}" dy="6" font-size="17" fill="#1f2a37">${s.label}</text></g>`);
+  });
+
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("font-family", FONT);
+  svg.innerHTML = o.join("");
+  svg._shown = { xd: st.xd, yd: st.yd, lines: st.lines, markers: st.markers, H };
+  const srLabel = spec.lines.map((l) => `Kd ${l.kd} µM`).join(", ");
+  svg.setAttribute("aria-label", `${(spec.valueName || "Values").replace(/<[^>]+>/g, "")} against ligand concentration; curves for ${srLabel || "no curves"}.`);
+}
+
+// Highlight one curve (legend hover); null = show all
+function setFocus(svg, i) {
+  if (svg._focus === i) return;
+  svg._focus = i;
+  svg.classList.toggle("focus", i != null);
+  svg.querySelectorAll("[data-i]").forEach((el) => el.classList.toggle("on", i != null && +el.dataset.i === i));
+}
+
+// Restart a CSS animation class
+function replay(el, cls) {
+  el.classList.remove(cls);
+  void el.getBoundingClientRect();
+  el.classList.add(cls);
+}
+
+function kdLabel(kd) { return `<tspan font-style="italic">K</tspan>${sub("d")}${unsub(" " + kd + " µM")}`; }
+
+/* ================= Downloads ================= */
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function svgToPngBlob(svg) {
+  return new Promise((resolve, reject) => {
+    const clone = svg.cloneNode(true);
+    clone.removeAttribute("class");
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    const [, , w, h] = svg.getAttribute("viewBox").split(" ").map(Number);
+    clone.setAttribute("width", w); clone.setAttribute("height", h);
+    const img = new Image();
+    img.onload = () => {
+      const scale = 3;
+      const c = document.createElement("canvas");
+      c.width = w * scale; c.height = h * scale;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((b) => (b ? resolve(b) : reject("PNG could not be created.")), "image/png");
+    };
+    img.onerror = () => reject("PNG could not be created.");
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+  });
+}
+function savePNG(svg, filename) {
+  if (!svg.innerHTML) return;
+  svgToPngBlob(svg).then((b) => downloadBlob(b, filename)).catch((e) => toast(String(e)));
+}
+
+// Same number formatting Python/pandas uses when writing floats to CSV
+function pyFloat(x) {
+  if (Number.isNaN(x)) return "nan";
+  if (!isFinite(x)) return x > 0 ? "inf" : "-inf";
+  const [mant, e] = Math.abs(x).toExponential().split("e");
+  const exp = Number(e);
+  const digits = mant.replace(".", "");
+  const sign = x < 0 ? "-" : "";
+  if (exp < -4 || exp >= 16) {
+    const m = digits.length > 1 ? digits[0] + "." + digits.slice(1) : digits;
+    return sign + m + "e" + (exp < 0 ? "-" : "+") + String(Math.abs(exp)).padStart(2, "0");
+  }
+  if (exp >= 0) {
+    const intPart = digits.slice(0, exp + 1).padEnd(exp + 1, "0");
+    const frac = digits.slice(exp + 1) || "0";
+    return sign + intPart + "." + frac;
+  }
+  return sign + "0." + "0".repeat(-exp - 1) + digits;
+}
+function fmtCell(x) { return isFinite(x) ? String(Number(x.toFixed(3))) : String(x); }
+
+/* ================= Tab 1: simulation ================= */
+
+const Y_LABELS = {
+  pb: `Fractional bound protein, <tspan font-style="italic">p</tspan>${sub("b")}`,
+  csp: `Δδ (ppm)`,
+  free: `Intensity of the free peak, <tspan font-style="italic">I</tspan>${sub("f")}`,
+  bound: `Intensity of the bound peak, <tspan font-style="italic">I</tspan>${sub("b")}`,
+};
+const X_LABEL = `[Ligand] (µM)`;
+const TIP_NAMES = {
+  pb: "Fraction bound, <i>p</i><sub>b</sub>", csp: "Δδ (ppm)",
+  free: "Free-peak intensity, <i>I</i><sub>f</sub>", bound: "Bound-peak intensity, <i>I</i><sub>b</sub>",
+};
+
+function plotType() { return document.querySelector('input[name="simtype"]:checked').value; }
+
+let lastSim = null;
+function updateSim(animate) {
+  const panel = $("#panel-sim");
+  clearBad(panel);
+  try {
+    const type = plotType();
+    ["csp", "free", "bound"].forEach((t) => ($("#sim-extra-" + t).hidden = t !== type));
+
+    const P = parseOne("#sim-p", "Protein concentration");
+    if (P <= 0) flag("#sim-p", "Protein concentration must be greater than 0.");
+    const Lmax = parseOne("#sim-lmax", "Maximum ligand concentration");
+    if (Lmax <= 0) flag("#sim-lmax", "Maximum ligand concentration must be greater than 0.");
+    const kds = parseList("#sim-kd", "Dissociation constant");
+    if (kds.some((k) => k < 0)) flag("#sim-kd", "Dissociation constants cannot be negative.");
+    const Ls = parseList("#sim-l", "Ligand concentrations");
+    if (Ls.some((l) => l < 0)) flag("#sim-l", "Ligand concentrations cannot be negative.");
+
+    let factor = 1, free = false;
+    if (type === "csp") factor = parseOne("#sim-csp", "Maximum chemical shift perturbation");
+    if (type === "free") { factor = parseOne("#sim-ifree", "Free peak intensity"); free = true; }
+    if (type === "bound") factor = parseOne("#sim-ibound", "Bound peak intensity");
+    const tf = (f) => (free ? (1 - f) * factor : f * factor);
+
+    const xs = linspace(0, Lmax, 200);
+    const colors = palette(kds.length);
+    const lines = kds.map((kd, j) => ({
+      xs, ys: xs.map((L) => tf(fractionBound(L, P, kd))), color: colors[j], label: kdLabel(kd),
+      kd, fn: (L) => tf(fractionBound(L, P, kd)),
+    }));
+    const markers = kds.map((kd, j) => ({
+      xs: Ls, ys: Ls.map((L) => tf(fractionBound(L, P, kd))), shape: "circle", fill: "#ffffff", stroke: "#111111", series: j,
+    }));
+    const shown = lines.slice();
+    if (explore.sim != null) {
+      const kd = explore.sim;
+      shown.push({ xs, ys: xs.map((L) => tf(fractionBound(L, P, kd))), color: "#1f2a37", label: kdLabel(kd), kd, dash: true,
+        fn: (L) => tf(fractionBound(L, P, kd)) });
+    }
+    drawPlot($("#sim-plot"), { lines: shown, markers, xLabel: X_LABEL, yLabel: Y_LABELS[type], valueName: TIP_NAMES[type] }, animate);
+    lastSim = { P, Lmax, kds, Ls, type, factor, xs, curves: lines.map((l) => l.ys), points: markers.map((m) => m.ys) };
+    showDesignCheck(P, kds, Ls);
+    showError("#sim-error", "");
+  } catch (e) {
+    lastSim = null;
+    $("#design-check").hidden = true;
+    showError("#sim-error", String(e));
+  }
+}
+
+// How well the planned points sample the binding curve, judged at the middle K_d
+function showDesignCheck(P, kds, Ls) {
+  const box = $("#design-check");
+  const kd = [...kds].sort((a, b) => a - b)[Math.floor(kds.length / 2)];
+  const pts = Ls.filter((L) => L > 0).map((L) => fractionBound(L, P, kd));
+  if (pts.length < 2) { box.hidden = true; return; }
+  const lo = Math.min(...pts), hi = Math.max(...pts);
+  const wasted = pts.filter((v) => v > 0.9).length;
+  const kdTxt = `K<sub>d</sub> = ${fmtVal(kd)} µM`;
+  const msgs = [];
+  if (hi < 0.5) msgs.push(`At ${kdTxt} your points only reach <b>${(hi * 100).toFixed(0)}% bound</b>. Without approaching saturation, K<sub>d</sub> and Δδ<sub>max</sub> trade off against each other — push the top concentration higher.`);
+  if (lo > 0.5) msgs.push(`At ${kdTxt} even your lowest point is already <b>${(lo * 100).toFixed(0)}% bound</b>, so the steep part of the curve is unsampled. Add points at lower ligand concentrations.`);
+  if (wasted > pts.length / 2) msgs.push(`<b>${wasted} of ${pts.length} points sit above 90% bound</b> at ${kdTxt} and add little information. Move some into the rising part of the curve.`);
+  box.className = msgs.length ? "note warn" : "note";
+  box.innerHTML = msgs.length ? msgs.join("<br>")
+    : `Good spread: at ${kdTxt} your points sample <b>${(lo * 100).toFixed(0)}% to ${(hi * 100).toFixed(0)}% bound</b>, covering the informative part of the curve.`;
+  box.hidden = false;
+}
+
+/* ================= How precise would this design be? ================= */
+
+// Simulates the planned titration with noise many times and refits, giving the spread of K_d
+function precisionTrial(P, Ls, kdTrue, dmax, noise, trials) {
+  let seed = 12345;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const gauss = () => { const u = Math.max(1e-12, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const fits = [];
+  for (let t = 0; t < trials; t++) {
+    const csp = Ls.map((L) => dmax * fractionBound(L, P, kdTrue) + noise * gauss());
+    const f = fitKd(Ls, csp, P);
+    if (f.ok && isFinite(f.kd)) fits.push(f.kd);
+  }
+  fits.sort((a, b) => a - b);
+  if (fits.length < trials / 2) return null;
+  const q = (p) => fits[Math.min(fits.length - 1, Math.max(0, Math.round(p * (fits.length - 1))))];
+  return { median: q(0.5), lo: q(0.16), hi: q(0.84), p05: q(0.05), p95: q(0.95), n: fits.length };
+}
+
+function runPrecision() {
+  const out = $("#prec-result");
+  if (!lastSim) { out.innerHTML = `<div class="fit-note">Fix the inputs on this tab first.</div>`; return; }
+  const noise = Number($("#prec-noise").value), dmax = Number($("#prec-dmax").value);
+  if (!isFinite(noise) || noise < 0 || !isFinite(dmax) || dmax <= 0) {
+    out.innerHTML = `<div class="fit-note">Noise must be zero or more, and Δδ<sub>max</sub> greater than zero.</div>`;
+    return;
+  }
+  const { P, Ls, kds } = lastSim;
+  const kdTrue = [...kds].sort((a, b) => a - b)[Math.floor(kds.length / 2)];
+  out.innerHTML = `<div class="fit-note">Simulating…</div>`;
+  setTimeout(() => {
+    const r = precisionTrial(P, Ls, kdTrue, dmax, noise, 300);
+    if (!r) { out.innerHTML = `<div class="fit-note">The simulated data could not be fitted — the design carries almost no information about K<sub>d</sub>.</div>`; return; }
+    const pct = ((r.hi - r.lo) / 2 / r.median) * 100;
+    const verdict = pct < 10 ? ["tight", "This design pins K<sub>d</sub> down well."]
+      : pct < 25 ? ["usable", "Good enough for a K<sub>d</sub> you can quote, though more points in the rising part would tighten it."]
+      : ["loose", "This design will only give the order of magnitude. Spread the points across the rising part of the curve, or reduce the noise."];
+    out.innerHTML = `
+      <div class="fit-head" style="margin-top:10px">Expected precision</div>
+      <div class="fit-kd">± ${pct.toFixed(0)}%</div>
+      <div class="fit-range">Assuming the true <i>K</i><sub>d</sub> is ${fmtVal(kdTrue)} µM with Δδ<sub>max</sub> ${fmtVal(dmax)} ppm and ${fmtVal(noise)} ppm noise,
+        300 simulated repeats of this titration give K<sub>d</sub> between <b>${fmtVal(r.lo)}</b> and <b>${fmtVal(r.hi)}</b> µM (central 68%),
+        and ${fmtVal(r.p05)} – ${fmtVal(r.p95)} µM at 90%.</div>
+      <div class="fit-note"><b>${verdict[0]}</b> — ${verdict[1]} Noise of ${fmtVal(noise)} ppm is about ${((noise / dmax) * 100).toFixed(1)}% of the full shift.</div>`;
+  }, 30);
+}
+$("#prec-run").addEventListener("click", runPrecision);
+
+/* ================= Tab 2: swapping ================= */
+
+let lastSwap = null;
+function updateSwap(animate) {
+  const panel = $("#panel-swap");
+  clearBad(panel);
+  try {
+    const conc = parseList("#swap-l", "Ligand concentrations");
+    if (conc.length < 2) flag("#swap-l", "Please enter at least two concentrations (A0 and B0).");
+    if (conc[0] === conc[conc.length - 1]) flag("#swap-l", "The first (A0) and last (B0) concentrations must be different.");
+    const V = parseOne("#swap-v", "Total sample volume");
+    if (V <= 0) flag("#swap-v", "Total sample volume must be greater than 0.");
+
+    const r = swappingVolumes(conc, V);
+    const prev = lastSwap;
+    lastSwap = Object.assign(r, { conc, V });
+    let html = "<thead><tr><th>Step</th><th>V<sub>sw</sub> (µL)</th><th>A (µM)</th><th>B (µM)</th><th>New points</th></tr></thead><tbody>";
+    r.VSW.forEach((v, i) => {
+      html += `<tr data-step="${i}" style="animation-delay:${(i * 0.08).toFixed(3)}s"><td>${i}</td><td>${fmtCell(v)}</td><td>${fmtCell(r.A[i])}</td><td>${fmtCell(r.B[i])}</td><td>${r.rowPoints[i].join(", ")}</td></tr>`;
+    });
+    $("#swap-table").innerHTML = html + "</tbody>";
+    $("#swap-points").innerHTML = r.points.map((p, i) => `<span class="chip" data-pt="${p}" style="animation-delay:${(0.4 + i * 0.06).toFixed(3)}s">${p[0]}<sub>${p.slice(1)}</sub></span>`).join("");
+    if (animate) { replay($(".tablewrap"), "anim-rows"); replay($("#swap-points"), "anim-chips"); }
+    else {
+      $(".tablewrap").classList.remove("anim-rows"); $("#swap-points").classList.remove("anim-chips");
+      if (prev) highlightSwapChanges(prev, r);
+    }
+    const unsorted = conc.some((c, i) => i > 0 && c < conc[i - 1]);
+    showError("#swap-error", unsorted ? "Note: the concentrations are not in increasing order, so the scheme may not make sense." : "");
+    showPipetteCheck(r, V);
+    $("#swap-csv").disabled = $("#swap-pts-csv").disabled = false;
+  } catch (e) {
+    lastSwap = null;
+    $("#swap-table").innerHTML = "";
+    $("#swap-points").innerHTML = "";
+    $("#swap-csv").disabled = $("#swap-pts-csv").disabled = true;
+    showError("#swap-error", String(e));
+  }
+  if (typeof viz !== "undefined") viz.sync();
+}
+
+// Flags swap volumes that are hard to pipette accurately
+function showPipetteCheck(r, V) {
+  const box = $("#pipette-check");
+  const vols = r.VSW.slice(1);
+  if (!vols.length) { box.hidden = true; return; }
+  const small = vols.map((v, i) => ({ v, step: i + 1 })).filter((x) => x.v < 5);
+  const big = vols.map((v, i) => ({ v, step: i + 1 })).filter((x) => x.v > V * 0.5);
+  const msgs = [];
+  if (small.length) msgs.push(`<b>${small.length} swap${small.length > 1 ? "s are" : " is"} under 5 µL</b> (smallest ${fmtCell(Math.min(...small.map((x) => x.v)))} µL at step ${small[0].step}). Pipetting that little is unreliable — use fewer titration points in that region, or a larger sample volume.`);
+  if (big.length) msgs.push(`<b>Step ${big[0].step} swaps ${fmtCell(big[0].v)} µL</b>, more than half the sample. That is workable but leaves little margin for error.`);
+  box.className = msgs.length ? "note warn" : "note";
+  box.innerHTML = msgs.length ? msgs.join("<br>")
+    : `All swaps are between ${fmtCell(Math.min(...vols))} and ${fmtCell(Math.max(...vols))} µL — comfortable to pipette.`;
+  box.hidden = false;
+}
+
+// While typing: changed numbers glow and count to their new value; new rows and chips slide in
+function highlightSwapChanges(prev, r) {
+  const rows = $("#swap-table").querySelectorAll("tbody tr");
+  const cols = [prev.VSW, prev.A, prev.B], now = [r.VSW, r.A, r.B];
+  rows.forEach((tr, i) => {
+    if (i >= prev.VSW.length) { tr.classList.add("newrow"); return; }
+    const tds = tr.children;
+    now.forEach((col, c) => {
+      const a = cols[c][i], b = col[i];
+      if (isFinite(a) && isFinite(b) && Math.abs(a - b) > 1e-9 * Math.max(1, Math.abs(b))) countTo(tds[c + 1], a, b);
+    });
+    if (prev.rowPoints[i] && prev.rowPoints[i].join() !== r.rowPoints[i].join()) tds[4].classList.add("chg");
+  });
+  $("#swap-points").querySelectorAll(".chip").forEach((chip, i) => {
+    if (prev.points[i] !== r.points[i]) chip.classList.add("pop");
+  });
+}
+function countTo(td, from, to) {
+  td.classList.add("chg");
+  if (REDUCED_MOTION) return;
+  const t0 = performance.now(), dur = 650;
+  const step = (now) => {
+    if (!td.isConnected) return;
+    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3);
+    td.textContent = fmtCell(t < 1 ? lerp(from, to, e) : to);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ================= Swap walkthrough ================= */
+
+const viz = (() => {
+  const pal = () => (isDark() ? [[40, 52, 82], [128, 162, 240]] : [[238, 244, 253], [91, 130, 214]]);
+  const LIQ_TOP = 96, LIQ_H = 80;
+  let step = 0, playing = false, timer = null, raf = null;
+  const shown = { a: 0, b: 1, ca: 0, cb: 0 };   // colour fractions + concentrations on screen
+
+  const color = (f) => { const [C0, C1] = pal(); return `rgb(${C0.map((c, i) => Math.round(lerp(c, C1[i], Math.min(1, Math.max(0, f))))).join(",")})`; };
+  const frac = (c) => { const lo = lastSwap.A[0], hi = lastSwap.B[0]; return hi !== lo ? (c - lo) / (hi - lo) : 0; };
+  const bez = (p0, p1, p2, p3, t) => {
+    const u = 1 - t;
+    return [0, 1].map((k) => u * u * u * p0[k] + 3 * u * u * t * p1[k] + 3 * u * t * t * p2[k] + t * t * t * p3[k]);
+  };
+  const AB = [[104, 80], [140, 52], [180, 52], [216, 80]], BA = [[216, 124], [180, 152], [140, 152], [104, 124]];
+
+  function paint(st, dip = 0, drop = -1) {
+    $("#liqA").setAttribute("fill", color(st.a)); $("#liqB").setAttribute("fill", color(st.b));
+    const top = LIQ_TOP + dip * LIQ_H;
+    ["#liqA", "#liqB"].forEach((id) => { $(id).setAttribute("y", top.toFixed(1)); $(id).setAttribute("height", (LIQ_H + 2 - dip * LIQ_H).toFixed(1)); });
+    $("#vizA").textContent = fmtCell(st.ca) + " µM";
+    $("#vizB").textContent = fmtCell(st.cb) + " µM";
+    const dAB = $("#dropAB"), dBA = $("#dropBA");
+    if (drop < 0 || drop > 1) { dAB.setAttribute("opacity", 0); dBA.setAttribute("opacity", 0); return; }
+    const o = Math.min(1, Math.sin(Math.PI * drop) * 1.6).toFixed(2);
+    const [x1, y1] = bez(...AB, drop), [x2, y2] = bez(...BA, drop);
+    dAB.setAttribute("cx", x1); dAB.setAttribute("cy", y1); dAB.setAttribute("opacity", o); dAB.setAttribute("fill", color(st.a0));
+    dBA.setAttribute("cx", x2); dBA.setAttribute("cy", y2); dBA.setAttribute("opacity", o); dBA.setAttribute("fill", color(st.b0));
+  }
+  function target(i) {
+    const r = lastSwap;
+    return { a: frac(r.A[i]), b: frac(r.B[i]), ca: r.A[i], cb: r.B[i] };
+  }
+  function labels() {
+    const r = lastSwap, n = r.VSW.length, pts = r.rowPoints[step].map((p) => `${p[0]}<sub>${p.slice(1)}</sub>`).join(" and ");
+    $("#vizVsw").textContent = step === 0 ? "prepare" : `swap ${fmtCell(r.VSW[step])} µL`;
+    $("#vizVswSub").textContent = step === 0 ? "A₀ and B₀" : `of ${fmtCell(r.V)} µL each`;
+    $("#viz-caption").innerHTML = step === 0
+      ? `<b>Start</b> · Prepare A<sub>0</sub> (${fmtCell(r.A[0])} µM ligand) and B<sub>0</sub> (${fmtCell(r.B[0])} µM), same protein concentration. Measure both.`
+      : `<b>Step ${step} of ${n - 1}</b> · Swap <b>${fmtCell(r.VSW[step])} µL</b> between A and B, mix, then measure ${pts}.`;
+    $("#viz-dots").innerHTML = r.VSW.map((_, i) => `<button class="vdot${i === step ? " on" : ""}${i < step ? " done" : ""}" data-i="${i}" aria-label="Go to step ${i}"></button>`).join("");
+    $("#viz-prev").disabled = step === 0;
+    $("#viz-next").disabled = step === n - 1;
+    document.querySelectorAll("#swap-table tbody tr").forEach((tr) => tr.classList.toggle("cur", +tr.dataset.step === step));
+    const now = new Set(r.rowPoints[step]);
+    document.querySelectorAll("#swap-points .chip").forEach((c) => c.classList.toggle("cur", now.has(c.dataset.pt)));
+  }
+  function go(i, animated) {
+    if (!lastSwap) return;
+    const n = lastSwap.VSW.length;
+    i = Math.max(0, Math.min(n - 1, i));
+    cancelAnimationFrame(raf);
+    const from = { ...shown }, to = target(i), forward = i === step + 1;
+    step = i;
+    labels();
+    if (!animated || REDUCED_MOTION) { Object.assign(shown, to); paint(shown); return; }
+    const t0 = performance.now(), dur = forward ? 1500 : 500;
+    const dipAmt = forward ? Math.min(0.45, lastSwap.VSW[i] / lastSwap.V) : 0;
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / dur);
+      const mixT = forward ? Math.min(1, Math.max(0, (t - 0.4) / 0.55)) : t;
+      const e = mixT < 0.5 ? 2 * mixT * mixT : 1 - Math.pow(-2 * mixT + 2, 2) / 2;
+      const st = { a: lerp(from.a, to.a, e), b: lerp(from.b, to.b, e), ca: lerp(from.ca, to.ca, e), cb: lerp(from.cb, to.cb, e), a0: from.a, b0: from.b };
+      const dip = forward ? Math.sin(Math.PI * Math.min(1, t / 0.75)) * dipAmt : 0;
+      paint(st, dip, forward ? Math.min(1.01, t / 0.6) : -1);
+      Object.assign(shown, { a: st.a, b: st.b, ca: st.ca, cb: st.cb });
+      if (t < 1) raf = requestAnimationFrame(frame); else { Object.assign(shown, to); paint(shown); }
+    };
+    raf = requestAnimationFrame(frame);
+  }
+  function setPlaying(on) {
+    playing = on;
+    clearTimeout(timer);
+    $("#swap-viz").classList.toggle("playing", on);
+    $("#viz-play").setAttribute("aria-label", on ? "Pause walkthrough" : "Play walkthrough");
+    if (!on || !lastSwap) return;
+    if (step >= lastSwap.VSW.length - 1) go(0, true);
+    const tick = () => {
+      if (!playing) return;
+      if (step >= lastSwap.VSW.length - 1) return setPlaying(false);
+      go(step + 1, true);
+      timer = setTimeout(tick, 2300);
+    };
+    timer = setTimeout(tick, step === 0 ? 900 : 300);
+  }
+  $("#viz-play").addEventListener("click", () => setPlaying(!playing));
+  $("#viz-next").addEventListener("click", () => { setPlaying(false); go(step + 1, true); });
+  $("#viz-prev").addEventListener("click", () => { setPlaying(false); go(step - 1, true); });
+  $("#viz-dots").addEventListener("click", (e) => { const b = e.target.closest(".vdot"); if (b) { setPlaying(false); go(+b.dataset.i, true); } });
+  $("#swap-table").addEventListener("click", (e) => { const tr = e.target.closest("tr[data-step]"); if (tr) { setPlaying(false); go(+tr.dataset.step, true); } });
+
+  return {
+    repaint() { if (lastSwap) paint(shown); },
+    // called whenever the swapping scheme is recomputed
+    sync() {
+      const ok = !!lastSwap;
+      $("#swap-viz").classList.toggle("disabled", !ok);
+      ["#viz-prev", "#viz-next", "#viz-play"].forEach((id) => ($(id).disabled = !ok));
+      if (!ok) { setPlaying(false); $("#viz-caption").textContent = "Fix the inputs above to see the walkthrough."; return; }
+      setPlaying(false);
+      go(Math.min(step, lastSwap.VSW.length - 1), false);
+    },
+  };
+})();
+
+/* ================= Peak lists → CSPs ================= */
+
+/*
+ * Accepts either blocks separated by blank lines (one block per titration point,
+ * lines of "residue H N") or one wide row per residue (label, then H and N for every point).
+ * CSP is the usual combined shift: sqrt(dH² + (alpha·dN)²), relative to the first point.
+ */
+function peaksToCSP(text, nPoints, alpha) {
+  const blocks = text.trim().split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const shifts = new Map();                                  // residue -> [[H,N], …] per point
+  if (blocks.length > 1) {
+    if (blocks.length !== nPoints) return { error: `Found ${blocks.length} blocks but there are ${nPoints} ligand concentrations.` };
+    blocks.forEach((b, bi) => b.split(/\r?\n/).forEach((line) => {
+      const parts = line.trim().split(/[\s,;\t]+/).filter(Boolean);
+      if (parts.length < 3) return;
+      const label = parts[0], H = Number(parts[1]), N = Number(parts[2]);
+      if (!isFinite(H) || !isFinite(N)) return;
+      if (!shifts.has(label)) shifts.set(label, Array(nPoints).fill(null));
+      shifts.get(label)[bi] = [H, N];
+    }));
+  } else {
+    text.trim().split(/\r?\n/).forEach((line) => {
+      const parts = line.trim().split(/[\s,;\t]+/).filter(Boolean);
+      if (parts.length < 3) return;
+      const label = parts.shift();
+      const nums = parts.map(Number);
+      if (nums.length !== nPoints * 2 || nums.some((v) => !isFinite(v))) return;
+      shifts.set(label, Array.from({ length: nPoints }, (_, i) => [nums[2 * i], nums[2 * i + 1]]));
+    });
+  }
+  const residues = [], skipped = [];
+  shifts.forEach((pts, label) => {
+    if (pts.length !== nPoints || pts.some((p) => !p)) { skipped.push(label); return; }
+    const [H0, N0] = pts[0];
+    residues.push({ label, csp: pts.map(([H, N]) => Math.sqrt((H - H0) ** 2 + (alpha * (N - N0)) ** 2)) });
+  });
+  if (!residues.length) return { error: "No residue appeared in every titration point." };
+  return { residues, skipped };
+}
+
+// Residues whose final CSP stands out: the usual mean + 1σ / mean + 2σ cut-offs
+function interfaceResidues(residues) {
+  const last = residues.map((r) => ({ label: r.label, csp: r.csp[r.csp.length - 1] }));
+  const vals = last.map((x) => x.csp);
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const sd = Math.sqrt(vals.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, vals.length - 1));
+  return { mean, sd, t1: mean + sd, t2: mean + 2 * sd,
+           sorted: [...last].sort((a, b) => b.csp - a.csp) };
+}
+
+function showInterfaceMap(residues) {
+  const box = $("#interface-map");
+  if (!residues || residues.length < 4) { box.innerHTML = ""; lastInterface = null; return; }
+  const im = interfaceResidues(residues);
+  lastInterface = im;
+  const chip = (x) => `<span class="chip ${x.csp >= im.t2 ? "hot" : "warm"}">${esc(x.label)} <b>${fmtVal(x.csp)}</b></span>`;
+  const strong = im.sorted.filter((x) => x.csp >= im.t2);
+  const moderate = im.sorted.filter((x) => x.csp >= im.t1 && x.csp < im.t2);
+  box.innerHTML = `
+    <div class="fit-head" style="margin-top:14px">Likely interface</div>
+    <div class="fit-range">At the highest ligand concentration: mean CSP ${fmtVal(im.mean)} ppm, σ ${fmtVal(im.sd)} ppm
+      · cut-offs ${fmtVal(im.t1)} (1σ) and ${fmtVal(im.t2)} ppm (2σ)</div>
+    ${strong.length ? `<div class="chips">${strong.map(chip).join("")}</div><div class="fit-note">Above 2σ — the core of the binding site.</div>` : ""}
+    ${moderate.length ? `<div class="chips">${moderate.map(chip).join("")}</div><div class="fit-note">Between 1σ and 2σ — the periphery, or an indirect effect.</div>` : ""}
+    ${!strong.length && !moderate.length ? `<div class="fit-note">No residue stands out above the 1σ cut-off: the shifts are spread evenly, which usually means weak or non-specific binding.</div>` : ""}
+    ${residues.length < 15 ? `<div class="fit-note">Only ${residues.length} residues here — the mean and σ are rough. These cut-offs are meant for a full spectrum of peaks.</div>` : ""}`;
+}
+
+/* ================= Several residues: one shared K_d ================= */
+
+function parseResidues(text, nPoints) {
+  const rows = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const residues = [], bad = [];
+  rows.forEach((line, i) => {
+    const parts = line.split(/[\s,;\t]+/).filter(Boolean);
+    let label = null;
+    if (!isFinite(Number(parts[0]))) label = parts.shift();
+    const csp = parts.map(Number);
+    if (csp.length !== nPoints || csp.some((v) => !isFinite(v))) { bad.push(label || `line ${i + 1}`); return; }
+    residues.push({ label: label || `R${residues.length + 1}`, csp });
+  });
+  return { residues, bad };
+}
+
+// One K_d shared by every residue, each with its own Δδmax
+function fitGlobalKd(conc, residues, P) {
+  const nPts = conc.length * residues.length;
+  if (residues.length < 1 || nPts < residues.length + 2) return { ok: false };
+  const sse = (kd) => {
+    let total = 0;
+    const amps = residues.map((r) => {
+      let num = 0, den = 0;
+      conc.forEach((L, i) => { const f = fractionBound(L, P, kd); num += f * r.csp[i]; den += f * f; });
+      const amp = den > 0 ? num / den : 0;
+      conc.forEach((L, i) => { const res = r.csp[i] - amp * fractionBound(L, P, kd); total += res * res; });
+      return amp;
+    });
+    return { s: total, amps };
+  };
+  let best = { s: Infinity };
+  for (let e = -3; e <= 6.0001; e += 0.02) { const r = sse(Math.pow(10, e)); if (r.s < best.s) best = { s: r.s, e }; }
+  let lo = best.e - 0.02, hi = best.e + 0.02;
+  const gr = (Math.sqrt(5) - 1) / 2;
+  let c = hi - gr * (hi - lo), d = lo + gr * (hi - lo);
+  for (let k = 0; k < 60; k++) { if (sse(Math.pow(10, c)).s < sse(Math.pow(10, d)).s) hi = d; else lo = c; c = hi - gr * (hi - lo); d = lo + gr * (hi - lo); }
+  const e0 = (lo + hi) / 2, kd = Math.pow(10, e0), at = sse(kd);
+  const dof = nPts - (residues.length + 1);
+  const h = 0.03, curv = (sse(Math.pow(10, e0 + h)).s - 2 * at.s + sse(Math.pow(10, e0 - h)).s) / (h * h);
+  let factor = null;
+  if (dof >= 2 && curv > 0 && at.s > 0) {
+    const seLog = Math.sqrt((2 * (at.s / dof)) / curv);
+    if (isFinite(seLog)) factor = Math.pow(10, 1.96 * seLog);
+  }
+  return { ok: true, kd, amps: at.amps, rms: Math.sqrt(at.s / nPts), factor,
+           lo: factor ? kd / factor : null, hi: factor ? kd * factor : null };
+}
+
+function updateResidues() {
+  const out = $("#res-result"), text = $("#res-data").value.trim();
+  lastResidues = null;
+  if (!text || !lastEst) { out.innerHTML = ""; showInterfaceMap(null); return; }
+  const { P, conc } = lastEst;
+  const { residues, bad } = parseResidues(text, conc.length);
+  if (!residues.length) {
+    out.innerHTML = `<div class="fit-note">Each line needs ${conc.length} CSP values, to match the ${conc.length} ligand concentrations above.</div>`;
+    return;
+  }
+  const g = fitGlobalKd(conc, residues, P);
+  const per = residues.map((r, i) => ({ label: r.label, fit: fitKd(conc, r.csp, P), amp: g.amps[i] }));
+  const kds = per.filter((x) => x.fit.ok).map((x) => x.fit.kd).sort((a, b) => a - b);
+  const median = kds.length ? kds[Math.floor(kds.length / 2)] : null;
+  lastResidues = { residues, global: g, per, median };
+  showInterfaceMap(residues);
+  const rows = per.map((x) => {
+    const kd = x.fit.ok ? x.fit.kd : null;
+    const odd = kd && median && (kd > 3 * median || kd < median / 3);
+    return `<tr class="${odd ? "odd" : ""}"><td>${esc(x.label)}</td><td>${kd ? fmtVal(kd) : "—"}</td><td>${fmtVal(x.amp)}</td>${odd ? '<td class="flag">outlier</td>' : "<td></td>"}</tr>`;
+  }).join("");
+  out.innerHTML = `
+    <div class="fit-head" style="margin-top:10px">Global fit · ${residues.length} residues</div>
+    <div class="fit-kd"><i>K</i><sub>d</sub> = ${fmtVal(g.kd)} µM</div>
+    <div class="fit-range">${g.lo ? `95% range ${fmtVal(g.lo)} – ${fmtVal(g.hi)} µM · ` : ""}RMS residual ${fmtVal(g.rms)} ppm${median ? ` · median single-residue K<sub>d</sub> ${fmtVal(median)} µM` : ""}</div>
+    <div class="tablewrap" style="margin-top:10px"><table class="restable"><thead><tr><th>Residue</th><th>K<sub>d</sub> alone (µM)</th><th>Δδ<sub>max</sub> (ppm)</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    ${bad.length ? `<div class="fit-note">Ignored: ${esc(bad.join(", "))} (wrong number of values).</div>` : ""}
+    <div class="fit-note">A residue whose own K<sub>d</sub> differs more than threefold from the median is flagged — often a second binding site, exchange broadening, or a mis-picked peak.</div>`;
+}
+
+/* ================= Least-squares K_d fit ================= */
+
+/*
+ * Fits CSP_i = dmax * fractionBound(L_i, P, Kd) to the measured points.
+ * For any K_d the amplitude dmax is linear, so it is solved exactly and only K_d is searched.
+ * Returns the best K_d, its ~95% range, the amplitude and the RMS residual.
+ */
+function fitKd(conc, csp, P) {
+  const n = conc.length;
+  if (n < 3) return { ok: false, reason: "At least three points are needed to fit a K\u2090." };
+  const sse = (kd) => {
+    let num = 0, den = 0;
+    for (let i = 0; i < n; i++) { const fi = fractionBound(conc[i], P, kd); num += fi * csp[i]; den += fi * fi; }
+    const amp = den > 0 ? num / den : 0;
+    let s = 0;
+    for (let i = 0; i < n; i++) { const r = csp[i] - amp * fractionBound(conc[i], P, kd); s += r * r; }
+    return { s, amp };
+  };
+  let best = { s: Infinity };
+  for (let e = -3; e <= 6.0001; e += 0.02) {                 // coarse scan over 1 nM … 1 M
+    const kd = Math.pow(10, e), r = sse(kd);
+    if (r.s < best.s) best = { s: r.s, amp: r.amp, e };
+  }
+  let lo = best.e - 0.02, hi = best.e + 0.02;               // golden-section refinement
+  const gr = (Math.sqrt(5) - 1) / 2;
+  let c = hi - gr * (hi - lo), d = lo + gr * (hi - lo);
+  for (let k = 0; k < 60; k++) {
+    if (sse(Math.pow(10, c)).s < sse(Math.pow(10, d)).s) hi = d; else lo = c;
+    c = hi - gr * (hi - lo); d = lo + gr * (hi - lo);
+  }
+  const e0 = (lo + hi) / 2, kd = Math.pow(10, e0), at = sse(kd);
+  if (!(at.amp > 0) || !isFinite(kd)) return { ok: false, reason: "These points cannot be fitted (check the CSP values)." };
+
+  // uncertainty from the curvature of the error surface in log space
+  const h = 0.03, sPlus = sse(Math.pow(10, e0 + h)).s, sMinus = sse(Math.pow(10, e0 - h)).s;
+  const curv = (sPlus - 2 * at.s + sMinus) / (h * h);
+  const dof = n - 2;
+  const sigma2 = dof > 0 ? at.s / dof : 0;
+  let factor = null;
+  // with only three points the fit has no spare information, so a range would be meaningless
+  if (dof >= 2 && curv > 0 && sigma2 > 0) {
+    const seLog = Math.sqrt((2 * sigma2) / curv);
+    if (isFinite(seLog)) factor = Math.pow(10, 1.96 * seLog);
+  }
+  return { ok: true, kd, amp: at.amp, rms: Math.sqrt(at.s / n), factor, n,
+           lo: factor ? kd / factor : null, hi: factor ? kd * factor : null };
+}
+
+/* ================= Tab 3: estimate Kd ================= */
+
+let lastEst = null, lastFit = null, lastResidues = null, lastInterface = null;
+function updateEst(animate) {
+  const panel = $("#panel-est");
+  clearBad(panel);
+  try {
+    const P = parseOne("#est-p", "Protein concentration");
+    if (P <= 0) flag("#est-p", "Protein concentration must be greater than 0.");
+    const kds = parseList("#est-kd", "Dissociation constant");
+    if (kds.some((k) => k < 0)) flag("#est-kd", "Dissociation constants cannot be negative.");
+    const conc = parseList("#est-l", "Ligand concentrations");
+    const csp = parseList("#est-csp", "CSPs");
+    if (conc.length < 2) flag("#est-l", "Please enter at least two points (A0 … B0).");
+    if (csp.length !== conc.length) flag("#est-csp", `Please enter one CSP per ligand concentration (${conc.length} expected, ${csp.length} given).`);
+    const lastL = conc[conc.length - 1], lastCsp = csp[csp.length - 1];
+    if (lastL <= 0) flag("#est-l", "The last concentration (B0) must be greater than 0.");
+    if (lastCsp === 0) flag("#est-csp", "The CSP of B0 (last value) cannot be 0, because all CSPs are divided by it.");
+
+    const xs = linspace(0, lastL, 100);
+    const colors = palette(kds.length);
+    const lines = [], markers = [];
+    kds.forEach((kd, j) => {
+      const f = xs.map((L) => fractionBound(L, P, kd));
+      const fEnd = f[f.length - 1];
+      lines.push({ xs, ys: f.map((v) => v / fEnd), color: colors[j], label: kdLabel(kd), kd, fn: (L) => fractionBound(L, P, kd) / fEnd });
+      const ft = conc.map((L) => fractionBound(L, P, kd));
+      const ftEnd = ft[ft.length - 1];
+      markers.push({ xs: conc, ys: ft.map((v) => v / ftEnd), shape: "tri", fill: "#ffffff", stroke: colors[j], series: j });
+    });
+    markers.push({ xs: conc, ys: csp.map((c) => c / lastCsp), shape: "circle", fill: "#ffffff", stroke: "#111111", dataLabel: "Your data" });
+    const fit = fitKd(conc, csp, P);
+    showFit(fit, P, conc, csp);
+
+    const shown = lines.slice();
+    if (fit.ok) {
+      const fEnd = fractionBound(lastL, P, fit.kd);
+      shown.push({ xs, ys: xs.map((L) => fractionBound(L, P, fit.kd) / fEnd), color: "#111827", label: `best fit ${fmtVal(fit.kd)} µM`,
+        kd: fmtVal(fit.kd), dash: true, fit: true, fn: (L) => fractionBound(L, P, fit.kd) / fEnd });
+    }
+    if (explore.est != null) {
+      const kd = explore.est, fEnd = fractionBound(lastL, P, kd);
+      shown.push({ xs, ys: xs.map((L) => fractionBound(L, P, kd) / fEnd), color: "#1f2a37", label: kdLabel(kd), kd, dash: true,
+        fn: (L) => fractionBound(L, P, kd) / fEnd });
+    }
+    drawPlot($("#est-plot"), {
+      lines: shown, markers, xLabel: X_LABEL,
+      yLabel: `CSP${sub("i")}${unsub(" / CSP")}${sub("B0")}`,
+      valueName: "CSP<sub>i</sub> / CSP<sub>B0</sub>",
+    }, animate);
+    lastEst = { P, kds, conc, csp, xs, curves: lines.map((l) => l.ys),
+      simPts: markers.slice(0, -1).map((m) => m.ys), measured: markers[markers.length - 1].ys };
+    showError("#est-error", "");
+    updateResidues();
+  } catch (e) {
+    lastEst = null;
+    showFit({ ok: false, reason: "" }, 0, [], []);
+    showError("#est-error", String(e));
+  }
+}
+
+function showFit(fit, P, conc, csp) {
+  const card = $("#fit-card");
+  if (!fit.ok) {
+    card.innerHTML = fit.reason ? `<div class="fit-note">${fit.reason}</div>` : "";
+    card.hidden = !fit.reason;
+    lastFit = null;
+    return;
+  }
+  lastFit = fit;
+  const range = fit.lo
+    ? `<span class="fit-range">95% range ${fmtVal(fit.lo)} – ${fmtVal(fit.hi)} µM</span>`
+    : `<span class="fit-range">add a fourth point to get an uncertainty range</span>`;
+  const notes = [];
+  if (fit.kd < P / 10) notes.push(`K<sub>d</sub> is far below the protein concentration (${fmtVal(P)} µM), so the titration is stoichiometric: treat this as an <b>upper limit</b> and repeat with less protein.`);
+  if (fit.kd > 3 * conc[conc.length - 1]) notes.push(`The highest ligand concentration (${fmtVal(conc[conc.length - 1])} µM) is well below K<sub>d</sub>, so the curve is far from saturation: treat this as a <b>lower limit</b>.`);
+  card.hidden = false;
+  card.innerHTML = `
+    <div class="fit-head">Best fit</div>
+    <div class="fit-kd"><i>K</i><sub>d</sub> = ${fmtVal(fit.kd)} µM</div>
+    ${range}
+    <div class="fit-rows">
+      <div><span>Δδ<sub>max</sub></span><b>${fmtVal(fit.amp)} ppm</b></div>
+      <div><span>RMS residual</span><b>${fit.rms < 1e-9 ? "0 (exact)" : fmtVal(fit.rms) + " ppm"}</b></div>
+      <div><span>Points fitted</span><b>${conc.length}</b></div>
+    </div>
+    ${notes.map((n) => `<div class="fit-note">${n}</div>`).join("")}`;
+}
+
+/* ================= Sliders ================= */
+
+const explore = { sim: null, est: null };   // K_d being explored with the slider (µM), or null
+
+function sliderValue(sl) {
+  const v = +sl.value;
+  return sl.hasAttribute("data-log") ? Number(Math.pow(10, v).toPrecision(3)) : Number(v.toFixed(4));
+}
+function paintSlider(sl) {
+  const p = ((+sl.value - +sl.min) / (+sl.max - +sl.min)) * 100;
+  sl.style.setProperty("--p", Math.min(100, Math.max(0, p)) + "%");
+}
+function syncSlider(sl) {
+  const vals = $("#" + sl.dataset.for).value.split(",").map((x) => x.trim()).filter(Boolean);
+  const v = Number(vals[0]);
+  if (vals.length !== 1 || !isFinite(v)) return;
+  if (sl.hasAttribute("data-log")) { if (v > 0) sl.value = Math.log10(v); } else sl.value = v;
+  paintSlider(sl);
+}
+function syncAllSliders() { document.querySelectorAll(".slider[data-for]").forEach(syncSlider); }
+
+document.querySelectorAll(".slider[data-for]").forEach((sl) => {
+  const text = $("#" + sl.dataset.for), panel = sl.closest(".panel");
+  sl.addEventListener("input", (e) => {
+    e.stopPropagation();
+    text.value = String(sliderValue(sl));
+    paintSlider(sl);
+    clearPresetMark();
+    updaters[panel.id](false);
+  });
+  text.addEventListener("input", () => syncSlider(sl));
+});
+
+document.querySelectorAll(".explore").forEach((box) => {
+  const key = box.dataset.panel, sl = box.querySelector(".explore-range"), out = box.querySelector(".explore-val");
+  const listId = key === "sim" ? "#sim-kd" : "#est-kd", update = key === "sim" ? updateSim : updateEst;
+  const show = (on) => {
+    box.classList.toggle("active", on);
+    box.querySelector(".explore-actions").hidden = !on;
+    if (!on) out.textContent = "drag to try";
+  };
+  paintSlider(sl);
+  sl.addEventListener("input", (e) => {
+    e.stopPropagation();
+    explore[key] = sliderValue(sl);
+    out.textContent = explore[key] + " µM";
+    paintSlider(sl);
+    show(true);
+    update(false);
+  });
+  box.querySelector('[data-explore="add"]').addEventListener("click", () => {
+    const kd = explore[key];
+    if (kd == null) return;
+    const list = $(listId).value.split(",").map((x) => x.trim()).filter(Boolean);
+    if (!list.map(Number).includes(kd)) list.push(String(kd));
+    list.sort((a, b) => Number(a) - Number(b));
+    $(listId).value = list.join(", ");
+    explore[key] = null; show(false);
+    update(false);
+    toast(`Added Kd ${kd} µM to the list.`);
+  });
+  box.querySelector('[data-explore="hide"]').addEventListener("click", () => { explore[key] = null; show(false); update(false); });
+});
+function clearExplore() {
+  explore.sim = explore.est = null;
+  document.querySelectorAll(".explore").forEach((box) => {
+    box.classList.remove("active");
+    box.querySelector(".explore-actions").hidden = true;
+    box.querySelector(".explore-val").textContent = "drag to try";
+  });
+}
+function clearPresetMark() { document.querySelectorAll(".preset.active").forEach((b) => b.classList.remove("active")); }
+
+/* ================= Wiring ================= */
+
+const updaters = { "panel-sim": updateSim, "panel-swap": updateSwap, "panel-est": updateEst };
+
+// Sliding indicators (tab bar + plot-type selector)
+function slideTo(ind, el) {
+  ind.style.width = el.offsetWidth + "px";
+  ind.style.height = el.offsetHeight + "px";
+  ind.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`;
+}
+function placeIndicators() {
+  slideTo($(".tab-ind"), $('.tab[aria-selected="true"]'));
+  slideTo($(".seg-ind"), $('input[name="simtype"]:checked').closest("label"));
+}
+
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  if (t.getAttribute("aria-selected") === "true") return;
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", x === t ? "true" : "false"));
+  document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + t.dataset.tab));
+  slideTo($(".tab-ind"), t);
+  const fn = updaters["panel-" + t.dataset.tab];
+  if (fn) fn(true);
+  requestAnimationFrame(() => slideTo($(".seg-ind"), $('input[name="simtype"]:checked').closest("label")));
+}));
+$("#sim-type").addEventListener("change", () => {
+  slideTo($(".seg-ind"), $('input[name="simtype"]:checked').closest("label"));
+  updateSim(true);
+});
+window.addEventListener("resize", placeIndicators);
+
+// Keyboard shortcuts: 1-4 switch tabs, E opens Export
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t && ((t.matches && t.matches("input, textarea, select")) || t.isContentEditable)) return;
+  const tabs = [...document.querySelectorAll(".tab")];
+  if (/^[1-4]$/.test(e.key)) { const tab = tabs[+e.key - 1]; if (tab) { e.preventDefault(); tab.click(); tab.focus(); } return; }
+  if (e.key.toLowerCase() === "e") { e.preventDefault(); $("#export-btn").click(); }
+});
+// a tab bar should also respond to the arrow keys
+document.querySelectorAll(".tab").forEach((tab, i, all) => tab.addEventListener("keydown", (e) => {
+  const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!dir) return;
+  e.preventDefault();
+  const next = all[(i + dir + all.length) % all.length];
+  next.click(); next.focus();
+}));
+let wasCompact = isCompact();
+window.addEventListener("resize", debounce(() => {
+  if (isCompact() === wasCompact) return;
+  wasCompact = isCompact();
+  $("#sim-plot")._shown = $("#est-plot")._shown = null;
+  updateSim(false); updateEst(false);
+}, 150));
+
+function debounce(fn, ms) { let h; return () => { clearTimeout(h); h = setTimeout(fn, ms); }; }
+Object.entries(updaters).forEach(([panelId, fn]) => {
+  const panel = document.getElementById(panelId);
+  const run = debounce(() => fn(false), 200);
+  panel.addEventListener("input", (e) => { if (e.target.matches('input[type="text"]')) clearPresetMark(); run(); });
+  panel.addEventListener("change", (e) => { if (e.target.type !== "radio") fn(false); });
+});
+
+// Pasting a column from Excel (or any whitespace-separated list) turns into a comma list
+document.querySelectorAll('input[type="text"]').forEach((el) => el.addEventListener("paste", (e) => {
+  const text = (e.clipboardData || window.clipboardData).getData("text");
+  if (!text || !/[\s;\t]/.test(text.trim())) return;
+  const parts = text.trim().split(/[\s,;]+/).filter(Boolean);
+  if (parts.length < 2 || !parts.every((x) => isFinite(Number(x)))) return;
+  e.preventDefault();
+  el.value = parts.join(", ");
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  toast(`Pasted ${parts.length} values.`);
+}));
+
+document.querySelectorAll("input[data-default]").forEach((el) => (el.value = el.dataset.default));
+syncAllSliders();
+/* ================= Enter moves to the next box ================= */
+
+function visibleFields(panel) {
+  return [...panel.querySelectorAll('input[type="text"]')].filter((el) => el.offsetParent !== null);
+}
+document.querySelectorAll(".panel").forEach((panel) => {
+  // phone keyboards show "Next" / "Done"
+  panel.addEventListener("focusin", (e) => {
+    if (!e.target.matches('input[type="text"]')) return;
+    const f = visibleFields(panel);
+    f.forEach((el, i) => el.setAttribute("enterkeyhint", i === f.length - 1 ? "done" : "next"));
+  });
+  panel.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing || !e.target.matches('input[type="text"]')) return;
+    e.preventDefault();
+    if (updaters[panel.id]) updaters[panel.id](false);          // update now instead of waiting for the typing pause
+    const f = visibleFields(panel), i = f.indexOf(e.target);
+    const next = f[i + (e.shiftKey ? -1 : 1)];
+    if (next) {
+      next.focus();
+      if (next.value.includes(",")) next.setSelectionRange(next.value.length, next.value.length);   // lists: cursor at the end
+      else next.select();                                                                            // single values: ready to overwrite
+      next.classList.remove("arrive"); void next.offsetWidth; next.classList.add("arrive");
+      return;
+    }
+    if (e.shiftKey) return;
+    e.target.blur();
+    const out = panel.querySelector(".plotbox, .tablewrap");
+    if (out) {
+      out.scrollIntoView({ behavior: REDUCED_MOTION ? "auto" : "smooth", block: "center" });
+      out.classList.remove("pulse"); void out.offsetWidth; out.classList.add("pulse");
+    }
+  });
+});
+
+/* ================= Example presets (fill all three tabs consistently) ================= */
+
+const PRESETS = {
+  paper: { name: "Paper example", P: 50, Lmax: 900, kds: "0.5, 5, 10, 30, 50, 100, 200",
+    L: [0, 30, 55, 90, 140, 210, 290, 420, 600, 890], V: 500, estL: "0, 30, 890", csp: "0, 0.34, 1.0" },
+  tight: { name: "Tight binder", P: 50, Lmax: 200, kds: "0.1, 0.5, 1, 2, 5",
+    L: [0, 10, 20, 30, 40, 50, 60, 75, 100, 150], V: 500, trueKd: 1, cspMax: 0.25 },
+  weak: { name: "Weak binder", P: 50, Lmax: 5000, kds: "100, 300, 1000, 3000",
+    L: [0, 100, 250, 500, 800, 1200, 1800, 2500, 3500, 5000], V: 500, trueKd: 500, cspMax: 0.25 },
+};
+function applyPreset(key) {
+  const pr = PRESETS[key];
+  const set = (id, v) => ($(id).value = String(v));
+  set("#sim-p", pr.P); set("#sim-lmax", pr.Lmax); set("#sim-kd", pr.kds); set("#sim-l", pr.L.join(", "));
+  set("#swap-l", pr.L.join(", ")); set("#swap-v", pr.V);
+  set("#est-p", pr.P); set("#est-kd", pr.kds);
+  if (pr.csp) { set("#est-l", pr.estL); set("#est-csp", pr.csp); }
+  else {
+    // A0, A1 and B0 of the planned series, with CSPs a binder of K_d = trueKd would give
+    const pts = [pr.L[0], pr.L[1], pr.L[pr.L.length - 1]];
+    const fB0 = fractionBound(pts[2], pr.P, pr.trueKd);
+    set("#est-l", pts.join(", "));
+    set("#est-csp", pts.map((L) => Number((pr.cspMax * fractionBound(L, pr.P, pr.trueKd) / fB0).toFixed(3))).join(", "));
+  }
+  clearExplore();
+  syncAllSliders();
+  document.querySelectorAll(".preset").forEach((b) => b.classList.toggle("active", b.dataset.preset === key));
+  updateSim(false); updateSwap(false); updateEst(false);
+  toast(`Loaded “${pr.name}” into all tabs.`);
+}
+document.querySelectorAll(".preset").forEach((b) => b.addEventListener("click", () => applyPreset(b.dataset.preset)));
+
+document.querySelectorAll(".zoom-reset").forEach((b) => b.addEventListener("click", () => resetZoom($("#" + b.dataset.plot))));
+document.querySelectorAll(".zbtn").forEach((b) => b.addEventListener("click", () => zoomBy($("#" + b.dataset.plot), b.dataset.zoom === "in" ? 1 / 1.6 : 1.6)));
+
+$("#copy-table").addEventListener("click", () => {
+  if (!lastSwap) return toast("Fix the inputs above first.");
+  const r = lastSwap;
+  const text = ["Step\tV_sw (uL)\tA (uM)\tB (uM)\tNew points",
+    ...r.VSW.map((v, i) => [i, fmtCell(v), fmtCell(r.A[i]), fmtCell(r.B[i]), r.rowPoints[i].join(" ")].join("\t"))].join("\n");
+  navigator.clipboard.writeText(text).then(() => toast("Table copied — paste straight into Excel."))
+    .catch(() => toast("Could not copy; use the CSV download instead."));
+});
+$("#bench-sheet").addEventListener("click", benchSheet);
+$("#res-data").addEventListener("input", debounce(updateResidues, 300));
+$("#peak-convert").addEventListener("click", () => {
+  if (!lastEst) return toast("Fix the inputs on this tab first.");
+  const alpha = Number($("#peak-alpha").value);
+  if (!isFinite(alpha) || alpha <= 0) return toast("α must be a positive number (0.14 is typical).");
+  const res = peaksToCSP($("#peak-data").value, lastEst.conc.length, alpha);
+  const out = $("#peak-result");
+  if (res.error) { out.innerHTML = `<div class="fit-note">${res.error}</div>`; return; }
+  const dp = (v) => Number(v.toFixed(4));
+  $("#res-data").value = res.residues.map((r) => [r.label, ...r.csp.map(dp)].join("  ")).join("\n");
+  const mean = lastEst.conc.map((_, i) => dp(res.residues.reduce((a, r) => a + r.csp[i], 0) / res.residues.length));
+  $("#est-csp").value = mean.join(", ");
+  $("#est-csp").dispatchEvent(new Event("input", { bubbles: true }));
+  $("#res-box").open = true;
+  out.innerHTML = `<div class="fit-note">Converted <b>${res.residues.length} residues</b> over ${lastEst.conc.length} points (α = ${alpha}).
+    The mean CSP per point went into the CSP box above, and every residue into the table below.
+    ${res.skipped.length ? `Skipped (missing from some points): ${esc(res.skipped.join(", "))}.` : ""}</div>`;
+  toast(`Converted ${res.residues.length} residues to CSPs.`);
+});
+$("#sim-png").addEventListener("click", () => savePNG($("#sim-plot"), "Simulated_binding_curves.png"));
+$("#est-png").addEventListener("click", () => savePNG($("#est-plot"), "Plot_A1A2B1.png"));
+$("#swap-csv").addEventListener("click", () => {
+  if (!lastSwap) return;
+  downloadBlob(new Blob([swapSchemeCSV()], { type: "text/csv" }), "Swapping_scheme.csv");
+});
+$("#swap-pts-csv").addEventListener("click", () => {
+  if (!lastSwap) return;
+  downloadBlob(new Blob([swapPointsCSV()], { type: "text/csv" }), "Titration_points.csv");
+});
+
+$("#sim-csv").addEventListener("click", () => {
+  if (!lastSim) return toast("Fix the input error in this tab first.");
+  downloadBlob(new Blob([simCurvesCSV()], { type: "text/csv" }), "Simulated_binding_curves.csv");
+});
+$("#est-csv").addEventListener("click", () => {
+  if (!lastEst) return toast("Fix the input error in this tab first.");
+  downloadBlob(new Blob([estCurvesCSV()], { type: "text/csv" }), "Kd_estimation_curves.csv");
+});
+
+/* ================= Export (PDF report + ZIP) ================= */
+
+const TYPE_TEXT = { pb: "Fraction bound, p_b", csp: "CSP (ppm)", free: "Free peak intensity", bound: "Bound peak intensity" };
+const FACTOR_TEXT = { csp: "Max chemical shift perturbation (ppm)", free: "Free peak intensity, I0,f", bound: "Bound peak intensity, I0,b" };
+
+function csvText(rows) {
+  const cell = (v) => {
+    const t = typeof v === "number" ? pyFloat(v) : String(v);
+    return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  return rows.map((r) => r.map(cell).join(",")).join("\n") + "\n";
+}
+function pointName(i, n) { return i === n - 1 ? "B0" : "A" + i; }
+
+function simCurvesCSV() {
+  const d = lastSim, col = TYPE_TEXT[d.type];
+  return csvText([["Ligand (uM)", ...d.kds.map((k) => `${col} | Kd ${k} uM`)],
+    ...d.xs.map((x, i) => [x, ...d.curves.map((c) => c[i])])]);
+}
+function simPointsCSV() {
+  const d = lastSim, col = TYPE_TEXT[d.type];
+  return csvText([["Ligand (uM)", ...d.kds.map((k) => `${col} | Kd ${k} uM`)],
+    ...d.Ls.map((x, i) => [x, ...d.points.map((c) => c[i])])]);
+}
+function estCurvesCSV() {
+  const d = lastEst;
+  return csvText([["Ligand (uM)", ...d.kds.map((k) => `CSP_i/CSP_B0 | Kd ${k} uM`)],
+    ...d.xs.map((x, i) => [x, ...d.curves.map((c) => c[i])])]);
+}
+function estPointsCSV() {
+  const d = lastEst, n = d.conc.length;
+  return csvText([["Point", "Ligand (uM)", "Measured CSP (ppm)", "Measured CSP_i/CSP_B0", ...d.kds.map((k) => `Simulated | Kd ${k} uM`)],
+    ...d.conc.map((x, i) => [pointName(i, n), x, d.csp[i], d.measured[i], ...d.simPts.map((c) => c[i])])]);
+}
+function swapSchemeCSV() {
+  const r = lastSwap;
+  return csvText([["", "V_sw [uL]", "A [uM]", "B [uM]"], ...r.VSW.map((v, i) => [String(i), v, r.A[i], r.B[i]])]);
+}
+function swapPointsCSV() { return ["titration points", ...lastSwap.points].join("\n") + "\n"; }
+
+function nowStamp() {
+  const d = new Date(), p = (n) => String(n).padStart(2, "0");
+  return { file: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`,
+           text: d.toLocaleString() };
+}
+function tabErrors() {
+  const out = [];
+  if (!lastSim) out.push(["1. Simulate binding curves", $("#sim-error").textContent]);
+  if (!lastSwap) out.push(["2. Swapping strategy", $("#swap-error").textContent]);
+  if (!lastEst) out.push(["3. Estimate Kd", $("#est-error").textContent]);
+  return out;
+}
+function inputsText(when) {
+  const L = [`NMR titration - swapping strategy`, `Exported: ${when}`, ``];
+  if (lastSim) {
+    const d = lastSim;
+    L.push(`1. SIMULATE BINDING CURVES`, `  Protein concentration P_T (uM): ${d.P}`, `  Maximum ligand concentration (uM): ${d.Lmax}`,
+      `  Kd values (uM): ${d.kds.join(", ")}`, `  Ligand concentrations (uM): ${d.Ls.join(", ")}`, `  Plot type: ${TYPE_TEXT[d.type]}`);
+    if (FACTOR_TEXT[d.type]) L.push(`  ${FACTOR_TEXT[d.type]}: ${d.factor}`);
+    L.push(``);
+  }
+  if (lastSwap) {
+    L.push(`2. SWAPPING STRATEGY`, `  Ligand concentrations (uM): ${lastSwap.conc.join(", ")}`, `  Total sample volume (uL): ${lastSwap.V}`,
+      `  Titration points: ${lastSwap.points.join(", ")}`, ``);
+  }
+  if (lastEst) {
+    const d = lastEst;
+    L.push(`3. ESTIMATE KD`, `  Protein concentration P_T (uM): ${d.P}`, `  Kd values compared (uM): ${d.kds.join(", ")}`,
+      `  Ligand concentrations A0..B0 (uM): ${d.conc.join(", ")}`, `  CSPs A0..B0 (ppm): ${d.csp.join(", ")}`, ``);
+  }
+  tabErrors().forEach(([t, e]) => L.push(`NOT INCLUDED - ${t}: ${e}`));
+  L.push(``, `Based on: Dcosta N, Black M, Huang R. A simulation-guided 'swapping' protocol for NMR titrations to study protein-protein interactions (2024).`);
+  return L.join("\n") + "\n";
+}
+
+// Minimal ZIP writer (files stored uncompressed), so no library is needed
+const CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
+  return t;
+})();
+function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC_TABLE[(c ^ d[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function makeZip(files) {
+  const enc = new TextEncoder(), now = new Date();
+  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.data, crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true);
+    lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true);
+    ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true); ch.setUint16(28, name.length, true);
+    ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((s, a) => s + a.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
+}
+
+async function exportZip() {
+  const st = nowStamp(), dir = `NMR_titration_export_${st.file}/`, enc = new TextEncoder();
+  const files = [{ name: dir + "Inputs.txt", data: enc.encode(inputsText(st.text)) }];
+  const add = (name, text) => files.push({ name: dir + name, data: enc.encode(text) });
+  const addPng = async (name, svg) => files.push({ name: dir + name, data: new Uint8Array(await (await svgToPngBlob(svg)).arrayBuffer()) });
+  if (lastSim) {
+    await addPng("1_Simulated_binding_curves.png", $("#sim-plot"));
+    add("1_Simulated_binding_curves.csv", simCurvesCSV());
+    add("1_Simulated_titration_points.csv", simPointsCSV());
+  }
+  if (lastSwap) {
+    add("2_Swapping_scheme.csv", swapSchemeCSV());
+    add("2_Titration_points.csv", swapPointsCSV());
+  }
+  if (lastEst) {
+    await addPng("3_Kd_estimation_plot.png", $("#est-plot"));
+    add("3_Kd_estimation_curves.csv", estCurvesCSV());
+    add("3_Kd_estimation_points.csv", estPointsCSV());
+    if (lastFit) add("3_Kd_fit.csv", csvText([["Kd (uM)", "95% low", "95% high", "dmax (ppm)", "RMS residual", "points"],
+      [lastFit.kd, lastFit.lo ?? "", lastFit.hi ?? "", lastFit.amp, lastFit.rms, lastFit.n]]));
+    if (lastInterface) add("3_interface_residues.csv", csvText([["Residue", "CSP at highest ligand (ppm)", "above 1 sigma", "above 2 sigma"],
+      ...lastInterface.sorted.map((x) => [x.label, x.csp, x.csp >= lastInterface.t1 ? "yes" : "no", x.csp >= lastInterface.t2 ? "yes" : "no"])]));
+    if (lastResidues) add("3_Kd_per_residue.csv", csvText([["Residue", "Kd alone (uM)", "dmax (ppm)"],
+      ...lastResidues.per.map((x) => [x.label, x.fit.ok ? x.fit.kd : "", x.amp]),
+      ["GLOBAL", lastResidues.global.kd, ""]]));
+  }
+  downloadBlob(makeZip(files), `NMR_titration_export_${st.file}.zip`);
+  const skipped = tabErrors().length;
+  toast(skipped ? `ZIP downloaded. ${skipped} tab(s) with input errors were left out.` : "ZIP downloaded with all plots and data.");
+}
+
+function esc(t) { return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function kv(rows) { return `<table>${rows.map(([k, v]) => `<tr><th style="width:42%">${k}</th><td>${esc(v)}</td></tr>`).join("")}</table>`; }
+function plotClone(svg) { const c = svg.cloneNode(true); c.removeAttribute("class"); c.removeAttribute("id"); return c.outerHTML; }
+
+// A one-page protocol to take to the spectrometer, with tick boxes
+function benchSheet() {
+  if (!lastSwap) return toast("Fix the inputs above first.");
+  const r = lastSwap, st = nowStamp();
+  const rows = r.VSW.map((v, i) => `<tr><td class="tick">☐</td><td>${i}</td><td>${i === 0 ? "prepare A₀ and B₀" : fmtCell(v) + " µL"}</td>
+      <td>${fmtCell(r.A[i])}</td><td>${fmtCell(r.B[i])}</td><td>${r.rowPoints[i].join(", ")}</td><td class="blank"></td></tr>`).join("");
+  $("#report").innerHTML = `
+    <h1>Swapping protocol — bench sheet</h1>
+    <p class="meta">Prepared ${esc(st.text)} · total sample volume ${fmtCell(r.V)} µL each tube · ligand ${fmtCell(r.conc[0])} → ${fmtCell(r.conc[r.conc.length - 1])} µM</p>
+    <section>
+      <h2>Steps</h2>
+      <table><tr><th></th><th>Step</th><th>Swap</th><th>A (µM)</th><th>B (µM)</th><th>Measure</th><th>Spectrum / notes</th></tr>${rows}</table>
+      <h4>Measurement order</h4><p>${r.points.join(" → ")}</p>
+      <p class="cite">Swap equal volumes between tubes A and B, mix gently, let the sample equilibrate, then record both tubes.
+      Based on: Dcosta N, Black M, Huang R. A simulation-guided “swapping” protocol for NMR titrations (2024).</p>
+    </section>`;
+  const oldTitle = document.title;
+  document.title = `Bench sheet ${st.file}`;
+  window.addEventListener("afterprint", () => { document.title = oldTitle; $("#report").innerHTML = ""; }, { once: true });
+  window.print();
+}
+
+function exportPDF() {
+  const st = nowStamp(), h = [];
+  h.push(`<h1>NMR Titration: Simulation-Guided “Swapping” Strategy</h1><p class="meta">Report exported ${esc(st.text)}</p>`);
+  const skipped = tabErrors();
+  if (lastSim) {
+    const d = lastSim, rows = [["Protein concentration, P<sub>T</sub> (µM)", d.P], ["Maximum ligand concentration (µM)", d.Lmax],
+      ["K<sub>d</sub> values (µM)", d.kds.join(", ")], ["Ligand concentrations (µM)", d.Ls.join(", ")], ["Plot type", TYPE_TEXT[d.type]]];
+    if (FACTOR_TEXT[d.type]) rows.push([FACTOR_TEXT[d.type], d.factor]);
+    h.push(`<section><h2>1. Simulated 1:1 binding curves</h2><h4>Inputs</h4>${kv(rows)}<h4>Plot</h4>${plotClone($("#sim-plot"))}</section>`);
+  }
+  if (lastSwap) {
+    const r = lastSwap;
+    h.push(`<section><h2>2. Swapping strategy</h2><h4>Inputs</h4>${kv([["Ligand concentrations (µM)", r.conc.join(", ")], ["Total sample volume (µL)", r.V]])}
+      <h4>Swapping scheme</h4><table><tr><th>Step</th><th>V<sub>sw</sub> (µL)</th><th>A (µM)</th><th>B (µM)</th><th>New points</th></tr>
+      ${r.VSW.map((v, i) => `<tr><td>${i}</td><td>${fmtCell(v)}</td><td>${fmtCell(r.A[i])}</td><td>${fmtCell(r.B[i])}</td><td>${r.rowPoints[i].join(", ")}</td></tr>`).join("")}</table>
+      <h4>Titration points (in measurement order)</h4><p>${r.points.join(", ")}</p></section>`);
+  }
+  if (lastEst) {
+    const d = lastEst, n = d.conc.length;
+    h.push(`<section><h2>3. K<sub>d</sub> estimation</h2><h4>Inputs</h4>${kv([["Protein concentration, P<sub>T</sub> (µM)", d.P], ["K<sub>d</sub> values compared (µM)", d.kds.join(", ")]])}
+      <h4>Measured points</h4><table><tr><th>Point</th><th>Ligand (µM)</th><th>CSP (ppm)</th><th>CSP<sub>i</sub>/CSP<sub>B0</sub></th></tr>
+      ${d.conc.map((x, i) => `<tr><td>${pointName(i, n)}</td><td>${x}</td><td>${d.csp[i]}</td><td>${fmtCell(d.measured[i])}</td></tr>`).join("")}</table>
+      <h4>Plot</h4>${plotClone($("#est-plot"))}
+      ${lastFit ? `<h4>Least-squares fit</h4>${kv([["K<sub>d</sub> (µM)", fmtVal(lastFit.kd)],
+        ["95% range (µM)", lastFit.lo ? `${fmtVal(lastFit.lo)} – ${fmtVal(lastFit.hi)}` : "needs 4+ points"],
+        ["Δδ<sub>max</sub> (ppm)", fmtVal(lastFit.amp)], ["RMS residual (ppm)", fmtVal(lastFit.rms)]])}` : ""}
+      ${lastResidues ? `<h4>Global fit over ${lastResidues.residues.length} residues</h4>${kv([["K<sub>d</sub> (µM)", fmtVal(lastResidues.global.kd)],
+        ["95% range (µM)", lastResidues.global.lo ? `${fmtVal(lastResidues.global.lo)} – ${fmtVal(lastResidues.global.hi)}` : "—"],
+        ["Median single-residue K<sub>d</sub> (µM)", lastResidues.median ? fmtVal(lastResidues.median) : "—"]])}` : ""}</section>`);
+  }
+  if (skipped.length) h.push(`<p class="skip">Not included because of input errors: ${skipped.map(([t, e]) => `${esc(t)} (${esc(e)})`).join("; ")}</p>`);
+  h.push(`<p class="cite">Based on: Dcosta N, Black M, Huang R. A simulation-guided “swapping” protocol for NMR titrations to study protein–protein interactions (2024).</p>`);
+  $("#report").innerHTML = h.join("");
+  const oldTitle = document.title;
+  document.title = `NMR titration report ${st.file}`;
+  window.addEventListener("afterprint", () => { document.title = oldTitle; $("#report").innerHTML = ""; }, { once: true });
+  window.print();
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast");
+  clearTimeout(toastTimer);
+  t.textContent = msg; t.hidden = false; t.classList.remove("out");
+  replay(t, "toast");
+  toastTimer = setTimeout(() => { t.classList.add("out"); toastTimer = setTimeout(() => (t.hidden = true), 600); }, 3800);
+}
+
+const exportBtn = $("#export-btn"), exportMenu = $("#export-menu");
+function setMenu(open) {
+  exportMenu.hidden = !open;
+  exportBtn.setAttribute("aria-expanded", String(open));
+  if (open) exportMenu.querySelector("button").focus();
+}
+exportBtn.addEventListener("click", (e) => { e.stopPropagation(); setMenu(exportMenu.hidden); });
+document.addEventListener("click", (e) => { if (!exportMenu.hidden && !exportMenu.contains(e.target)) setMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !exportMenu.hidden) { setMenu(false); exportBtn.focus(); } });
+exportMenu.querySelectorAll("[data-export]").forEach((b) => b.addEventListener("click", () => {
+  setMenu(false);
+  if (tabErrors().length === 3) return toast("Nothing to export yet. Fix the input errors first.");
+  if (b.dataset.export === "zip") exportZip().catch((e) => toast("Export failed: " + e));
+  else if (b.dataset.export === "link") {
+    const url = setupLink();
+    navigator.clipboard.writeText(url).then(() => toast("Setup link copied to the clipboard."))
+      .catch(() => { history.replaceState(null, "", url); toast("Setup link is now in the address bar — copy it from there."); });
+  } else exportPDF();
+}));
+
+/* ================= Share the current setup as a link ================= */
+
+const SETUP_FIELDS = ["sim-p", "sim-lmax", "sim-kd", "sim-l", "sim-csp", "sim-ifree", "sim-ibound",
+  "swap-l", "swap-v", "est-p", "est-kd", "est-l", "est-csp"];
+
+function setupLink() {
+  const data = { v: 1, t: plotType(), f: {} };
+  SETUP_FIELDS.forEach((id) => (data.f[id] = $("#" + id).value));
+  const res = $("#res-data").value.trim();
+  if (res && res.length < 2000) data.r = res;
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return location.origin + location.pathname + "#s=" + encoded;
+}
+function applySetupFromHash() {
+  const m = /[#&]s=([A-Za-z0-9\-_]+)/.exec(location.hash);
+  if (!m) return false;
+  try {
+    const json = decodeURIComponent(escape(atob(m[1].replace(/-/g, "+").replace(/_/g, "/"))));
+    const data = JSON.parse(json);
+    SETUP_FIELDS.forEach((id) => { if (data.f && data.f[id] != null) $("#" + id).value = data.f[id]; });
+    if (data.t) { const radio = document.querySelector(`input[name="simtype"][value="${data.t}"]`); if (radio) radio.checked = true; }
+    if (data.r) $("#res-data").value = data.r;
+    syncAllSliders();
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ================= Version + automatic updates ================= */
+
+const APP_VERSION = "2.8";          // keep in step with website/version.json
+$("#app-version").textContent = APP_VERSION;
+// hovering the version shows what changed in it
+if (location.protocol.startsWith("http")) {
+  fetch("version.json?t=" + Date.now(), { cache: "no-store" })
+    .then((r) => r.json())
+    .then((v) => { if (v.version === APP_VERSION) $(".ver").title = `${v.date} — ${v.notes}`; })
+    .catch(() => {});
+}
+
+function showUpdateBar(newVersion) {
+  if ($("#update-bar")) return;
+  const bar = document.createElement("div");
+  bar.id = "update-bar";
+  bar.className = "update-bar glass";
+  bar.innerHTML = `<span>Version ${newVersion} is available (you have ${APP_VERSION}).</span>
+    <button class="btn" type="button">Reload</button><button class="btn plain" type="button">Later</button>`;
+  bar.querySelector(".btn").addEventListener("click", () => location.reload());
+  bar.querySelector(".btn.plain").addEventListener("click", () => bar.remove());
+  document.body.appendChild(bar);
+}
+
+// Only meaningful when served from the website; a local file has nothing to check against
+async function checkForUpdate() {
+  if (!location.protocol.startsWith("http") || document.hidden) return;
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const v = (await r.json()).version;
+    if (v && v !== APP_VERSION) showUpdateBar(v);
+  } catch (e) { /* offline: keep using the installed copy */ }
+}
+if (location.protocol.startsWith("http")) {
+  setTimeout(checkForUpdate, 4000);
+  setInterval(checkForUpdate, 30 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
+}
+
+/* ================= Light / dark theme ================= */
+
+function isDark() { return document.documentElement.dataset.theme === "dark"; }
+function setTheme(theme, originEl, instant) {
+  const root = document.documentElement;
+  const apply = () => {
+    root.dataset.theme = theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = theme === "dark" ? "#121a2c" : "#eef3fb";
+    const label = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
+    $("#theme-btn").setAttribute("aria-label", label); $("#theme-btn").title = label;
+    viz.repaint();
+    try { localStorage.setItem("nmrTheme", theme); } catch (e) {}
+  };
+  if (instant || REDUCED_MOTION) return apply();
+  if (document.startViewTransition && originEl) {
+    // the new theme spreads out in a circle from the toggle button
+    const r = originEl.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(apply);
+    vt.ready.then(() => root.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+      { duration: 750, easing: "cubic-bezier(.25, .9, .3, 1)", pseudoElement: "::view-transition-new(root)" }
+    )).catch(() => {});
+    return;
+  }
+  root.classList.add("theme-anim");
+  apply();
+  setTimeout(() => root.classList.remove("theme-anim"), 750);
+}
+$("#theme-btn").addEventListener("click", (e) => setTheme(isDark() ? "light" : "dark", e.currentTarget));
+if (isDark()) setTheme("dark", null, true);   // sync labels + colours for a remembered choice
+
+// "Install app" button (Chrome / Edge offer this when the page is served from the website)
+let installPrompt = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; $("#install-btn").hidden = false; });
+addEventListener("appinstalled", () => { $("#install-btn").hidden = true; installPrompt = null; toast("Installed. Open “NMR Titration” from your apps."); });
+// Safari and Firefox never fire the install prompt, so offer instructions instead
+if (location.protocol.startsWith("http") && !matchMedia("(display-mode: standalone)").matches) {
+  setTimeout(() => {
+    if (installPrompt || !$("#install-btn").hidden) return;
+    const ua = navigator.userAgent;
+    const safari = /Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua);
+    $("#install-help").hidden = false;
+    $("#install-help").addEventListener("click", () => {
+      toast(safari ? "In Safari: File → Add to Dock. It then runs as an app and works offline."
+        : "This browser cannot install web apps. Open the link in Chrome or Edge and press “Install app”, or simply keep using it in the browser.");
+    });
+  }, 2500);
+}
+
+$("#install-btn").addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  $("#install-btn").hidden = true;
+});
+
+/* ================= Plot hover tooltip ================= */
+
+function fmtVal(v) {
+  if (!isFinite(v)) return "–";
+  if (v !== 0 && (Math.abs(v) >= 1e5 || Math.abs(v) < 1e-3)) return v.toExponential(3).replace("e+", "e");
+  return String(Number(v.toPrecision(4)));
+}
+// Repaint for a new zoom window: reuses the curves already computed, so it stays smooth
+function repaintZoom(svg) {
+  const g = svg._geo, ft = svg._fullTicks;
+  if (!g || !ft) return;
+  const v = clampView(svg);
+  const xt = v ? ticksIn(v.xd[0], v.xd[1]) : ft.x;
+  const yt = v ? ticksIn(v.yd[0], v.yd[1]) : ft.y;
+  const { W, H, m, pw, ph, spec, legend } = g;
+  const X = (x) => m.l + ((x - xt.lo) / (xt.hi - xt.lo)) * pw;
+  const Y = (y) => m.t + ph - ((y - yt.lo) / (yt.hi - yt.lo)) * ph;
+  svg._geo = { W, H, m, pw, ph, xt, yt, X, Y, spec, legend };
+  const zr = svg.parentElement.querySelector(".zoom-reset");
+  if (zr) zr.hidden = !v;
+  cancelAnimationFrame(svg._raf);
+  paintPlot(svg, svg._geo, {
+    xd: [xt.lo, xt.hi], yd: [yt.lo, yt.hi],
+    lines: spec.lines.map((l) => ({ xs: l.xs, ys: l.ys })),
+    markers: spec.markers.map((mk) => ({ xs: mk.xs, ys: mk.ys })),
+  });
+  const tip = svg.parentElement.querySelector(".tip");
+  if (tip && tip.style.display === "block") {
+    const g2 = svg._geo, c = svg._hoverClient;
+    if (c) {                                                       // the crosshair stays under the cursor while the axis moves
+      const r = svg.getBoundingClientRect(), k = r.width / g2.W;
+      const vx = (c.x - r.left) / k;
+      const xs = g2.spec.lines[0].xs;
+      const x = g2.xt.lo + ((vx - g2.m.l) / g2.pw) * (g2.xt.hi - g2.xt.lo);
+      const pad = (g2.xt.hi - g2.xt.lo) / g2.pw * 3;
+      if (x < xs[0] - pad || x > xs[xs.length - 1] + pad) hideHover(svg);
+      else renderHover(svg, Math.min(Math.max(x, xs[0]), xs[xs.length - 1]), false);
+    } else if (svg._hoverX != null) {
+      renderHover(svg, svg._hoverX, false);
+    }
+  }
+}
+
+// Zoom happens only through the buttons, centred on wherever the crosshair last was
+function zoomBy(svg, factor) {
+  const g = svg._geo, f = svg._full;
+  if (!g || !f) return;
+  const view = svg._view || { xd: [g.xt.lo, g.xt.hi], yd: [g.yt.lo, g.yt.hi] };
+  const span = view.xd[1] - view.xd[0], fullSpan = f.xd[1] - f.xd[0];
+  const newSpan = Math.min(fullSpan, Math.max(fullSpan / 2000, span * factor));
+  const anchor = svg._hoverX != null && svg._hoverX >= view.xd[0] && svg._hoverX <= view.xd[1]
+    ? svg._hoverX : (view.xd[0] + view.xd[1]) / 2;
+  let lo = anchor - ((anchor - view.xd[0]) / span) * newSpan;
+  lo = Math.max(f.xd[0], Math.min(lo, f.xd[1] - newSpan));
+  svg._view = { xd: [lo, lo + newSpan], yd: view.yd };
+  svg._shown = null;
+  scheduleZoom(svg);
+}
+
+function scheduleZoom(svg) {
+  if (svg._zoomRaf) return;
+  svg._zoomRaf = requestAnimationFrame(() => { svg._zoomRaf = 0; repaintZoom(svg); });
+}
+function resetZoom(svg) {
+  if (!svg._view) return;
+  svg._view = null;
+  repaintZoom(svg);
+}
+
+function hideHover(svg) {
+  svg._tipRight = null;
+  const box = svg.parentElement;
+  box.querySelectorAll(".xhair, .tip, .hdot").forEach((e) => (e.style.display = "none"));
+}
+// Pointer events can arrive faster than the screen refreshes: render the latest one per frame
+function queueHover(svg, e) {
+  svg._pendingHover = { clientX: e.clientX, clientY: e.clientY, altKey: e.altKey, shiftKey: e.shiftKey };
+  if (svg._hoverRaf) return;
+  svg._hoverRaf = requestAnimationFrame(() => {
+    svg._hoverRaf = 0;
+    if (svg._pendingHover) showHover(svg, svg._pendingHover);
+  });
+}
+
+function showHover(svg, e) {
+  const g = svg._geo;
+  if (!g || !g.spec.lines.length) return;
+  const r = svg.getBoundingClientRect();
+  const k = r.width / g.W;
+  const vx = (e.clientX - r.left) / k, vy = (e.clientY - r.top) / k;
+  if (vx < g.m.l - 4 || vx > g.m.l + g.pw + 4 || vy < g.m.t - 4 || vy > g.m.t + g.ph + 4) return hideHover(svg);
+
+  const xs = g.spec.lines[0].xs;
+  let x = g.xt.lo + ((vx - g.m.l) / g.pw) * (g.xt.hi - g.xt.lo);
+  const pad = (g.xt.hi - g.xt.lo) / g.pw * 3;                       // a 3 px grace band at each end
+  if (x < xs[0] - pad || x > xs[xs.length - 1] + pad) return hideHover(svg);
+  x = Math.min(Math.max(x, xs[0]), xs[xs.length - 1]);
+
+  // The reading is continuous everywhere; it only clicks onto a titration point
+  // when the pointer is right on top of one, and Alt or Shift turns even that off.
+  let snapped = false;
+  if (!e.altKey && !e.shiftKey) {
+    let best = 1.6;
+    g.spec.markers.forEach((mk) => mk.xs.forEach((mx) => {
+      const d = Math.abs(g.X(mx) - vx);
+      if (d < best) { best = d; x = mx; snapped = true; }
+    }));
+  }
+  svg._hoverY = e.clientY;
+  svg._hoverClient = { x: e.clientX, y: e.clientY };
+  renderHover(svg, x, snapped);
+}
+
+// Draw the crosshair, the dots and the tooltip for one x value
+function renderHover(svg, x, snapped) {
+  const g = svg._geo;
+  if (!g || !g.spec.lines.length) return;
+  const box = svg.parentElement;
+  const r = svg.getBoundingClientRect(), br = box.getBoundingClientRect();
+  const k = r.width / g.W;
+  const lines = g.spec.lines, xs = lines[0].xs;
+  x = Math.min(Math.max(x, xs[0]), xs[xs.length - 1]);
+  svg._hoverX = x;
+  const ox = r.left - br.left, oy = r.top - br.top;
+  const px = ox + g.X(x) * k;
+  const xh = box.querySelector(".xhair");
+  xh.style.display = "block";
+  xh.style.transform = `translate(${px.toFixed(1)}px, ${(oy + g.m.t * k).toFixed(1)}px)`;
+  xh.style.height = (g.ph * k).toFixed(1) + "px";
+
+  const vals = lines.map((l) => l.fn(x));
+  let dots = box.querySelectorAll(".hdot");
+  if (dots.length !== lines.length) {
+    dots.forEach((d) => d.remove());
+    lines.forEach(() => { const d = document.createElement("div"); d.className = "hdot"; box.appendChild(d); });
+    dots = box.querySelectorAll(".hdot");
+  }
+  const xInside = g.X(x) >= g.m.l - 1 && g.X(x) <= g.m.l + g.pw + 1;
+  lines.forEach((l, i) => {
+    const y = g.Y(vals[i]);
+    const inside = xInside && isFinite(y) && y >= g.m.t - 1 && y <= g.m.t + g.ph + 1;
+    const st = dots[i].style;
+    st.display = inside ? "block" : "none";
+    if (!inside) return;
+    st.transform = `translate(${px.toFixed(1)}px, ${(oy + y * k).toFixed(1)}px)`;   // transforms avoid a layout on every move
+    st.background = l.color;
+    st.opacity = svg._focus != null && svg._focus !== i ? 0.25 : 1;
+  });
+
+  const span = g.xt.hi - g.xt.lo;
+  const xText = x === 0 ? "0" : Math.abs(x) < span / 100 ? x.toFixed(3) : Math.abs(x) < span / 10 ? x.toFixed(2) : fmtVal(x);
+  const tip = box.querySelector(".tip");
+
+  // Build the rows once per series set, then only rewrite the numbers: no layout work per frame
+  const sig = lines.map((l) => `${l.kd}${l.dash ? "d" : ""}${l.color}`).join("|") + "|" + g.spec.valueName;
+  if (tip._sig !== sig) {
+    tip.innerHTML = `<div class="th"></div><div class="ts">${g.spec.valueName}</div>` +
+      lines.map((l) => `<div class="row"><span class="sw${l.dash ? " dash" : ""}" style="background:${l.color}"></span>` +
+        `<span><i>K</i><sub>d</sub> ${l.kd} µM${l.dash ? " (explore)" : ""}</span><span class="v"></span></div>`).join("") +
+      `<div class="row data" hidden><span class="sw pt"></span><span class="dlbl"></span><span class="v"></span></div>`;
+    tip._sig = sig;
+    tip._head = tip.querySelector(".th");
+    tip._rows = [...tip.querySelectorAll(".row")];
+    tip._dataRow = tip.querySelector(".row.data");
+  }
+  tip._head.innerHTML = `[L] = ${xText} µM${snapped ? '<span class="tag">titration point</span>' : ""}`;
+  lines.forEach((l, i) => {
+    const row = tip._rows[i];
+    row.lastElementChild.textContent = fmtVal(vals[i]);
+    row.classList.toggle("dim", svg._focus != null && svg._focus !== i);
+  });
+  // your measured points: shown whenever the crosshair is near one, not only when exactly on it
+  let measured = null, best = 30;
+  g.spec.markers.filter((mk) => mk.dataLabel).forEach((mk) => {
+    mk.xs.forEach((mx, mi) => {
+      const d = Math.abs(g.X(mx) - g.X(x));
+      if (d < best) { best = d; measured = { label: mk.dataLabel, at: mx, value: mk.ys[mi] }; }
+    });
+  });
+  tip._dataRow.hidden = !measured;
+  if (measured) {
+    tip._dataRow.querySelector(".dlbl").innerHTML = `${measured.label} <span class="at">at ${fmtVal(measured.at)} µM</span>`;
+    tip._dataRow.lastElementChild.textContent = fmtVal(measured.value);
+  }
+
+  // Pinned to a top corner of the plot, on the side away from the crosshair, so it never sits under the cursor
+  tip.style.display = "block";
+  const tw = tip.offsetWidth;
+  const plotL = ox + g.m.l * k, plotR = ox + (g.m.l + g.pw) * k;
+  const wantRight = px < (plotL + plotR) / 2;
+  if (svg._tipRight == null || Math.abs(px - (plotL + plotR) / 2) > 24) svg._tipRight = wantRight;
+  const left = svg._tipRight ? Math.max(6, plotR - tw - 10) : plotL + 10;
+  tip.style.transform = `translate(${left.toFixed(1)}px, ${(oy + (g.m.t + 10) * k).toFixed(1)}px)`;
+}
+["#sim-plot", "#est-plot"].forEach((id) => {
+  const svg = $(id);
+  svg.addEventListener("pointermove", (e) => {
+    const lg = e.target.closest && e.target.closest(".lg");
+    if (e.pointerType === "mouse") setFocus(svg, lg ? +lg.dataset.i : null);
+    if (!lg) queueHover(svg, e); else hideHover(svg);
+  });
+  svg.addEventListener("pointerdown", (e) => {
+    const lg = e.target.closest && e.target.closest(".lg");
+    if (lg && e.pointerType !== "mouse") setFocus(svg, svg._focus === +lg.dataset.i ? null : +lg.dataset.i);
+    if (!lg) showHover(svg, e);
+  });
+  svg.addEventListener("pointerleave", (e) => { hideHover(svg); if (e.pointerType === "mouse") setFocus(svg, null); });
+  svg.addEventListener("dblclick", () => resetZoom(svg));
+
+  // two-finger sideways swipe slides the zoomed view along the x-axis (it never zooms, and vertical scrolling still scrolls the page)
+  svg.addEventListener("wheel", (e) => {
+    const g = svg._geo, view = svg._view, f = svg._full;
+    if (!g || !view || !f) return;
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;          // vertical: let the page scroll
+    const r = svg.getBoundingClientRect(), k = r.width / g.W;
+    const vx = (e.clientX - r.left) / k, vy = (e.clientY - r.top) / k;
+    if (vx < g.m.l || vx > g.m.l + g.pw || vy < g.m.t || vy > g.m.t + g.ph) return;
+    e.preventDefault();
+    const span = view.xd[1] - view.xd[0];
+    const PAN_SPEED = 0.35;                                        // a swipe moves about a third of the raw distance
+    let shift = (e.deltaX / (g.pw * k)) * span * PAN_SPEED;
+    shift = Math.max(-span * 0.08, Math.min(span * 0.08, shift));  // never more than 8% of the view per event
+    let lo = Math.max(f.xd[0], Math.min(view.xd[0] + shift, f.xd[1] - span));
+    svg._view = { xd: [lo, lo + span], yd: view.yd };
+    svg._shown = null;
+    scheduleZoom(svg);
+  }, { passive: false });
+
+  // click the plot, then: arrows pan the zoomed view, Alt+arrows step the crosshair for an exact reading
+  svg.setAttribute("tabindex", "0");
+  svg.addEventListener("keydown", (e) => {
+    const g = svg._geo;
+    if (!g) return;
+    const view = svg._view, f = svg._full;
+    const dir = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (view && f && !e.altKey && (dir || e.key === "Home" || e.key === "End")) {
+      e.preventDefault();                                  // pan the zoomed view
+      const span = view.xd[1] - view.xd[0];
+      let lo2 = e.key === "Home" ? f.xd[0]
+        : e.key === "End" ? f.xd[1] - span
+        : view.xd[0] + span * (e.shiftKey ? 0.4 : 0.1) * dir;
+      lo2 = Math.max(f.xd[0], Math.min(lo2, f.xd[1] - span));
+      svg._view = { xd: [lo2, lo2 + span], yd: view.yd };
+      svg._shown = null;
+      scheduleZoom(svg);
+      return;
+    }
+    const xs = g.spec.lines[0].xs, lo = xs[0], hi = xs[xs.length - 1];
+    const fine = (hi - lo) / 1000;   // Shift = 10x steps, Alt = fine tenths
+    const keys = { ArrowLeft: -1, ArrowRight: 1, Home: 0, End: 0, PageUp: 10, PageDown: -10 };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    let x = svg._hoverX != null ? svg._hoverX : (lo + hi) / 2;
+    if (e.key === "Home") x = lo;
+    else if (e.key === "End") x = hi;
+    else x += keys[e.key] * fine * (e.shiftKey ? 10 : e.altKey ? 0.1 : 1);
+    renderHover(svg, x, false);
+  });
+  svg.addEventListener("blur", () => hideHover(svg));
+});
+
+/* ================= Startup splash ================= */
+
+(function splash() {
+  const root = document.documentElement, el = $("#splash");
+  if (!root.classList.contains("splash")) { el.remove(); return; }
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    el.classList.add("leave");
+    root.classList.remove("booting");
+    updateSim(true);
+    placeIndicators();
+    setTimeout(() => { root.classList.remove("splash"); el.remove(); }, 560);
+  };
+  setTimeout(finish, 1150);
+  el.addEventListener("click", finish);
+  addEventListener("keydown", finish, { once: true });
+})();
+
+// exposed for testing
+window.NMR = { fractionBound, linspace, swappingVolumes, pyFloat, makeZip, crc32, inputsText };
+
+const fromLink = applySetupFromHash();
+updateSim(true); updateSwap(false); updateEst(false);
+if (fromLink) { updateResidues(); setTimeout(() => toast("Opened a shared setup."), 900); }
+viz.sync();
+placeIndicators();
+requestAnimationFrame(() => document.fonts && document.fonts.ready.then(placeIndicators));
+</script>
+</body>
+</html>
