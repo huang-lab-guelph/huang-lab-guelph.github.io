@@ -3,17 +3,16 @@ import switchDownBase from '@/assets/hero/switch-down-base.webp'
 import switchDownHi from '@/assets/hero/switch-down-hi.webp'
 import switchUpBase from '@/assets/hero/switch-up-base.webp'
 import switchUpHi from '@/assets/hero/switch-up-hi.webp'
-import methylBase from '@/assets/hero/methyl-base.webp'
-import methylHi from '@/assets/hero/methyl-hi.webp'
-import vatBase from '@/assets/hero/vat-base.webp'
-import vatHi from '@/assets/hero/vat-hi.webp'
-import p47Base from '@/assets/hero/p47-base.webp'
-import p47Hi from '@/assets/hero/p47-hi.webp'
+import ringBase from '@/assets/hero/ring-base.webp'
+import ringHi from '@/assets/hero/ring-hi.webp'
+import gfpBase from '@/assets/hero/gfp-base.webp'
+import gfpHi from '@/assets/hero/gfp-hi.webp'
 
 /*
- * Hero figure candidates. Each image is a pair of alpha masks rendered from RCSB coordinates
- * (base = the complex, highlight = the feature the figure is about), painted with the theme's
- * primary and accent tokens so the figure follows light and dark mode.
+ * Hero figure candidates. Structure figures are pairs of alpha masks rendered from RCSB
+ * coordinates (base = the molecule, highlight = the feature the figure is about), painted with
+ * the theme's primary and accent tokens so they follow light and dark mode. The spectrum is
+ * drawn in SVG from the lab's deposited NMR assignments.
  */
 interface Frame {
   base: string
@@ -28,6 +27,8 @@ export interface HeroVariant {
   caption: string
   source: string
   frames: Frame[]
+  /** Draw the p47 1H-15N peak map instead of a structure. */
+  spectrum?: boolean
 }
 
 export const heroVariants: HeroVariant[] = [
@@ -43,28 +44,29 @@ export const heroVariants: HeroVariant[] = [
     ],
   },
   {
-    id: 'methyl',
-    name: 'Methyl probes',
-    alt: 'The p97 hexamer with its isoleucine δ1 methyl groups, the probes of methyl-TROSY NMR, highlighted as spheres',
-    caption: 'Ile δ1 methyl probes on p97',
-    source: 'PDB 5FTK',
-    frames: [{ base: methylBase, highlight: methylHi, label: '' }],
+    id: 'spectrum',
+    name: 'p47 fingerprint',
+    alt: 'Two-dimensional 1H-15N NMR peak map of the p97 adaptor p47; peaks from its folded domains spread widely, peaks from its disordered linkers crowd into a narrow central band',
+    caption: 'p47 ¹H-¹⁵N',
+    source: 'BMRB 53127',
+    frames: [],
+    spectrum: true,
   },
   {
-    id: 'vat',
-    name: 'VAT unfoldase',
-    alt: 'Side view of the archaeal unfoldase VAT with its N-terminal domains highlighted',
-    caption: 'VAT unfoldase, ATPγS state',
-    source: 'PDB 5G4G',
-    frames: [{ base: vatBase, highlight: vatHi, label: '' }],
+    id: 'ring',
+    name: 'p97 with six p47 UBX domains',
+    alt: 'The p97 N-D1 hexamer viewed down its axis, with a p47 UBX domain, highlighted, bound to each of its six N-terminal domains',
+    caption: 'p97 ring with six p47 UBX domains',
+    source: 'PDB 8HRZ',
+    frames: [{ base: ringBase, highlight: ringHi, label: '' }],
   },
   {
-    id: 'p47',
-    name: 'p97 with p47',
-    alt: 'The p97 N-D1 hexamer viewed from above, with bound fragments of its adaptor p47 highlighted',
-    caption: 'p97 bound to adaptor p47',
-    source: 'PDB 1S3S',
-    frames: [{ base: p47Base, highlight: p47Hi, label: '' }],
+    id: 'gfp',
+    name: 'GFP',
+    alt: 'Green fluorescent protein, a β-barrel with its chromophore highlighted at the centre',
+    caption: 'GFP, an aptamer target',
+    source: 'PDB 1EMA',
+    frames: [{ base: gfpBase, highlight: gfpHi, label: '' }],
   },
   {
     id: 'current',
