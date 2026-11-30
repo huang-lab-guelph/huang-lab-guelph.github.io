@@ -5,21 +5,16 @@ import HeroFigure from '@/components/HeroFigure'
 import SectionHeading from '@/components/SectionHeading'
 import { formatNewsDate, galleryThumb } from '@/lib/format'
 import { LAB_EMAIL } from '@/lib/site'
-import type { GalleryCollection, NewsItem, Publication, TeamMember } from '@/types'
+import type { GalleryCollection, NewsItem, Publication } from '@/types'
 import newsData from '@/data/news.json'
 import publicationsData from '@/data/publications.json'
-import teamData from '@/data/team.json'
 import galleryData from '@/data/gallery.json'
 import mitoFigure from '@/assets/research/mitochondrial-proteases.png'
 import p97Figure from '@/assets/research/p97.png'
 
 const news = newsData as NewsItem[]
 const publications = publicationsData as Publication[]
-const team = teamData as TeamMember[]
 const gallery = galleryData as GalleryCollection[]
-
-const currentMembers = team.filter((m) => m.category !== 'alumni').length
-const alumniCount = team.filter((m) => m.category === 'alumni').length
 
 const researchThemes = [
   {
@@ -68,7 +63,7 @@ function Hero() {
       <div className="page-container grid items-center gap-10 pb-20 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-28 lg:pt-20">
         <div className="animate-rise lg:col-span-7">
           <p className="eyebrow">Department of Chemistry · University of Guelph</p>
-          <h1 className="mt-6 text-balance text-5xl leading-[1] tracking-tight sm:text-7xl lg:text-[4.75rem]">
+          <h1 className="mt-6 text-balance text-[2.75rem] leading-[1.05] tracking-tight sm:text-6xl">
             From protein structure and dynamics to <em className="font-normal text-primary">molecular design</em>
           </h1>
           <p className="mt-8 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">
@@ -89,27 +84,6 @@ function Hero() {
         <HeroFigure />
       </div>
       <Spectrum animate className="pointer-events-none absolute inset-x-0 bottom-0 h-20 w-full text-primary/30" />
-    </section>
-  )
-}
-
-function AtAGlance() {
-  const stats = [
-    { value: currentMembers, label: 'Current members' },
-    { value: publications.length, label: 'Publications' },
-    { value: alumniCount, label: 'Alumni' },
-    { value: 2020, label: 'Founded at Guelph' },
-  ]
-  return (
-    <section aria-label="The lab at a glance" className="border-b border-border">
-      <dl className="page-container grid grid-cols-2 divide-border sm:grid-cols-4 sm:divide-x">
-        {stats.map((s) => (
-          <div key={s.label} className="py-8 sm:px-6 sm:first:pl-0">
-            <dt className="font-mono text-[0.6875rem] uppercase tracking-[0.14em] text-muted-foreground">{s.label}</dt>
-            <dd className="mt-2 font-serif text-4xl tabular-nums tracking-tight sm:text-5xl">{s.value}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   )
 }
@@ -353,7 +327,6 @@ export default function Home() {
   return (
     <>
       <Hero />
-      <AtAGlance />
       <About />
       <ResearchThemes />
       <JoinBand />
